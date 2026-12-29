@@ -1,0 +1,127 @@
+{
+  "theorem": "PC-435 Theorem 1: Exact 2nd-order Schrieffer-Wolff downfolding of 2D t-t'-U-V Hubbard, PH map, singlet identity, and V-vs-J crossover",
+  "sympy_version": "1.14.0",
+  "flint_version": "0.9.0",
+  "arb_dps": 80,
+  "schrieffer_wolff_exact_checks": {
+    "triangle_3site_N2_all_terms_zero_diff": true,
+    "plaquette_4site_N2_all_terms_zero_diff": true,
+    "plaquette_4site_N3_V0_all_terms_zero_diff": true,
+    "plaquette_4site_N4_all_terms_zero_diff": true,
+    "cross_5site_N2_all_terms_zero_diff": true,
+    "effective_parameters": {
+      "J_NN": "4*t**2/(U - V)",
+      "J_NNN": "4*tp**2/U",
+      "t3_NN_NN": "-t**2/(U - V)",
+      "t3_NNN_NNN": "-tp**2/U",
+      "t3_mixed_NN_NNN": "-t*tp*(1/(U - V) + 1/U)/2",
+      "direct_two_hole_V_shift": "V"
+    },
+    "doped_N3_nonzero_V_neighbor_correction": {
+      "nonzero_matrix_entries_4site_N3": 112,
+      "sample_entry": [
+        0,
+        0,
+        "-2*V**2*t**2/(U*(U - 2*V)*(U - V))"
+      ],
+      "sample_leading_order_V": "0",
+      "explanation": "Away from half-filling, Delta E(j->i) = U - V + V*(nu_i - nu_j) acquires neighbor-occupation shifts O(t^2 V / U^2) when adjacent holes break translational balance around sites i and j."
+    }
+  },
+  "particle_hole_transformation": {
+    "map": "c_{i,sigma} -> (-1)^{i_x+i_y} c_{i,sigma}^dagger",
+    "parameter_map": {
+      "t": "t",
+      "tp": "-tp",
+      "U": "U",
+      "V": "V",
+      "mu": "U + z*V - mu"
+    },
+    "plaquette_N2_vs_N6_constant_shift": "2*U + 8*V",
+    "plaquette_N2_vs_N6_max_eig_error": 0.0
+  },
+  "exact_singlet_bond_identity": {
+    "identity": "b_{ij}^dagger b_{ij} = (1/4)*n_i*n_j - S_i.S_j",
+    "verified_full_16_state_two_site_Fock_space": true,
+    "note": "Holds identically on all 16 two-site Fock states including doublons and holons (no projection needed)."
+  },
+  "cross_5site_bond_pair_energies": {
+    "J_only": {
+      "s_star": "-4*t**2/(U - V)",
+      "d_x2y2": "-4*t**2/(U - V)",
+      "p_x": "-4*t**2/(U - V)"
+    },
+    "tp_only": {
+      "s_star": "-2*tp",
+      "d_x2y2": "2*tp",
+      "p_x": "0"
+    },
+    "t3_NN_only": {
+      "s_star": "-6*t**2/(U - V)",
+      "d_x2y2": "2*t**2/(U - V)",
+      "p_x": "2*t**2/(U - V)"
+    },
+    "t3_full_with_tp": {
+      "s_star": "-6*t**2/(U - V)",
+      "d_x2y2": "2*t**2/(U - V)",
+      "p_x": "2*t**2/(U - V)"
+    }
+  },
+  "v_vs_j_table_U8": [
+    {
+      "V_over_t": 0.5,
+      "J_eff_over_t": 0.5333333333333333,
+      "J_eff_over_t_arb80": "0.53333333333333333333333333333333",
+      "J_rel_change_vs_V0": 0.06666666666666667,
+      "t3_NN_over_t": -0.13333333333333333,
+      "t3_mixed_tp_m0p2_over_t": 0.025833333333333333
+    },
+    {
+      "V_over_t": 0.0,
+      "J_eff_over_t": 0.5,
+      "J_eff_over_t_arb80": "0.50000000000000000000000000000000",
+      "J_rel_change_vs_V0": 0.0,
+      "t3_NN_over_t": -0.125,
+      "t3_mixed_tp_m0p2_over_t": 0.025
+    },
+    {
+      "V_over_t": -0.5,
+      "J_eff_over_t": 0.47058823529411764,
+      "J_eff_over_t_arb80": "0.47058823529411764705882352941176",
+      "J_rel_change_vs_V0": -0.058823529411764705,
+      "t3_NN_over_t": -0.11764705882352941,
+      "t3_mixed_tp_m0p2_over_t": 0.02426470588235294
+    },
+    {
+      "V_over_t": -1.0,
+      "J_eff_over_t": 0.4444444444444444,
+      "J_eff_over_t_arb80": "0.44444444444444444444444444444444",
+      "J_rel_change_vs_V0": -0.1111111111111111,
+      "t3_NN_over_t": -0.1111111111111111,
+      "t3_mixed_tp_m0p2_over_t": 0.02361111111111111
+    },
+    {
+      "V_over_t": -1.25,
+      "J_eff_over_t": 0.43243243243243246,
+      "J_eff_over_t_arb80": "0.43243243243243243243243243243243",
+      "J_rel_change_vs_V0": -0.13513513513513514,
+      "t3_NN_over_t": -0.10810810810810811,
+      "t3_mixed_tp_m0p2_over_t": 0.023310810810810812
+    },
+    {
+      "V_over_t": -1.5,
+      "J_eff_over_t": 0.42105263157894735,
+      "J_eff_over_t_arb80": "0.42105263157894736842105263157895",
+      "J_rel_change_vs_V0": -0.15789473684210525,
+      "t3_NN_over_t": -0.10526315789473684,
+      "t3_mixed_tp_m0p2_over_t": 0.023026315789473683
+    }
+  ],
+  "crossover_analysis": {
+    "dJ_dV": "4*t**2/(U - V)**2",
+    "dJ_dminusV": "-4*t**2/(U - V)**2",
+    "direct_two_hole_delta_V": "V",
+    "J_drop_at_V_m1p25_U8_pct": -13.51351351351351,
+    "arb80_J0_residual_upper": "0"
+  }
+}

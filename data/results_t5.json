@@ -1,0 +1,158 @@
+{
+  "theorem": "PC-435 Theorem 5: Exact spin-charge singlet bound, rigorous kinematic phase-separation ceiling, and Wick-subtracted connected d-wave pairing correlator on sqrt(8) Hubbard",
+  "symbolic_bounds": {
+    "singlet_energy_identity_tjv": "e_int = 2*(-J*s_b + V*<n_i*n_j>), s_b = (1/4)*<n_i*n_j> - <S_i.S_j>",
+    "gram_matrix_ceiling": "lambda_max(Gamma)/(2*N) <= s_b <= min(1 - delta, 1) (no-double-occupancy)",
+    "ps_quadratic_roots": [
+      "-U/2 + t - tp_signed - sqrt(U**2 + 4*U*t - 4*U*tp_signed + 16*s_afm*t**2 - 8*t*tp_signed + 4*tp_signed**2)/2",
+      "-U/2 + t - tp_signed + sqrt(U**2 + 4*U*t - 4*U*tp_signed + 16*s_afm*t**2 - 8*t*tp_signed + 4*tp_signed**2)/2"
+    ],
+    "note_rigor": "V_PS_abs_rigorous_kin_bound uses the exact free-hole band bottom -(4t - 4t') and the external Sandvik (1997) 2D Heisenberg NN correlator <S_i.S_j> = -0.334718. It is a conservative kinematic upper bound on stability of an uncorrelated uniform state against macroscopic phase separation; real magnetic polarons have narrower bandwidth (~2J) and therefore phase-separate at strictly smaller |V|."
+  },
+  "ps_rigorous_bounds_U8": [
+    {
+      "tp": -0.3,
+      "V_PS_abs_rigorous_kin_bound_U8": 2.374556926471512,
+      "V_PS_abs_arb80": "2.3745569264715121530373464066977",
+      "arb_residual_upper": "4.03241342864e-80"
+    },
+    {
+      "tp": -0.2,
+      "V_PS_abs_rigorous_kin_bound_U8": 2.170022937572824,
+      "V_PS_abs_arb80": "2.1700229375728237176012728116463",
+      "arb_residual_upper": "3.62840448390e-80"
+    },
+    {
+      "tp": -0.1,
+      "V_PS_abs_rigorous_kin_bound_U8": 1.965298346453175,
+      "V_PS_abs_arb80": "1.9652983464531751159124736144514",
+      "arb_residual_upper": "4.34305116747e-80"
+    },
+    {
+      "tp": 0.0,
+      "V_PS_abs_rigorous_kin_bound_U8": 1.760370573810405,
+      "V_PS_abs_arb80": "1.7603705738104045212472626248148",
+      "arb_residual_upper": "1.78933746205e-80"
+    },
+    {
+      "tp": 0.1,
+      "V_PS_abs_rigorous_kin_bound_U8": 1.55522588066358,
+      "V_PS_abs_arb80": "1.5552258806635795725941940921281",
+      "arb_residual_upper": "2.75234710252e-80"
+    },
+    {
+      "tp": 0.2,
+      "V_PS_abs_rigorous_kin_bound_U8": 1.349849228271196,
+      "V_PS_abs_arb80": "1.3498492282711962410467871221119",
+      "arb_residual_upper": "3.09272152500e-80"
+    },
+    {
+      "tp": 0.3,
+      "V_PS_abs_rigorous_kin_bound_U8": 1.14422411676099,
+      "V_PS_abs_arb80": "1.1442241167609898113676603912964",
+      "arb_residual_upper": "3.44991343974e-80"
+    }
+  ],
+  "sqrt8_hubbard_connected_cp": [
+    {
+      "U": 8.0,
+      "tp": -0.2,
+      "V": 0.0,
+      "E0": -3.7839808089122453,
+      "E1h": -5.327964546561477,
+      "E2h": -6.802052830414977,
+      "Delta_p": -0.06989545379573059,
+      "r0": 1.0398764172370307e-13,
+      "r2": 2.127582643431118e-14,
+      "lambda_max_Gamma": 0.5147752457612553,
+      "lambda_max_C_conn": 0.4812016519925879,
+      "C_p_d2_0": -0.0015177357700749856,
+      "C_p_d2_1": -0.06060167142931261,
+      "C_p_d2_2": 8.787400012220091e-05,
+      "C_p_d2_4": -0.000463871951126041,
+      "P_d_d2_0": 0.08318164780706899,
+      "N_0_d2_0": 0.08469938357714396
+    },
+    {
+      "U": 8.0,
+      "tp": 0.0,
+      "V": 0.0,
+      "E0": -3.783980808912236,
+      "E1h": -4.855278437700013,
+      "E2h": -5.952827827724888,
+      "Delta_p": 0.026251761237097604,
+      "r0": 1.4576982651625785e-13,
+      "r2": 3.142521315397987e-14,
+      "lambda_max_Gamma": 0.274780596483308,
+      "lambda_max_C_conn": 0.19696607124928073,
+      "C_p_d2_0": -0.0015431560209275795,
+      "C_p_d2_1": 0.020650743996859948,
+      "C_p_d2_2": 0.002837317492742992,
+      "C_p_d2_4": -0.006659983909056428,
+      "P_d_d2_0": 0.07546676055491527,
+      "N_0_d2_0": 0.07700991657584286
+    },
+    {
+      "U": 8.0,
+      "tp": 0.2,
+      "V": 0.0,
+      "E0": -3.783980808912242,
+      "E1h": -5.3170045207064405,
+      "E2h": -7.121597520109417,
+      "Delta_p": 0.2715692876087781,
+      "r0": 3.645345804575617e-13,
+      "r2": 4.034137361996939e-13,
+      "lambda_max_Gamma": 0.249411066040538,
+      "lambda_max_C_conn": 0.24607559858232547,
+      "C_p_d2_0": -0.001255679866229516,
+      "C_p_d2_1": 0.030931108166462294,
+      "C_p_d2_2": 0.00047367109922597677,
+      "C_p_d2_4": -0.00037829570690891125,
+      "P_d_d2_0": 0.051033711323638514,
+      "N_0_d2_0": 0.05228939118986803
+    },
+    {
+      "U": 8.0,
+      "tp": -0.2,
+      "V": -1.25,
+      "E0": -23.479149468716834,
+      "E1h": -20.172580314188806,
+      "E2h": -17.482784028848208,
+      "Delta_p": 0.6167728691874288,
+      "r0": 1.2274151799448864e-12,
+      "r2": 4.3521473739989436e-13,
+      "lambda_max_Gamma": 0.5140967751923755,
+      "lambda_max_C_conn": 0.48117297962385813,
+      "C_p_d2_0": -0.0015996374013866645,
+      "C_p_d2_1": -0.060558198847011205,
+      "C_p_d2_2": 0.00029779508901570367,
+      "C_p_d2_4": -0.0006422583527605063,
+      "P_d_d2_0": 0.08289831908788257,
+      "N_0_d2_0": 0.08449795648926925
+    },
+    {
+      "U": 8.0,
+      "tp": 0.2,
+      "V": -1.25,
+      "E0": -23.479149468716823,
+      "E1h": -20.12486729444431,
+      "E2h": -17.826869226097003,
+      "Delta_p": 1.0562841059252044,
+      "r0": 5.676709667624173e-13,
+      "r2": 4.680107131160246e-13,
+      "lambda_max_Gamma": 0.24930620605450876,
+      "lambda_max_C_conn": 0.2461459455129504,
+      "C_p_d2_0": -0.0011400572094020667,
+      "C_p_d2_1": 0.030922397351372265,
+      "C_p_d2_2": 0.00034513637609166585,
+      "C_p_d2_4": -0.00016683219179517415,
+      "P_d_d2_0": 0.05100521103955638,
+      "N_0_d2_0": 0.052145268248958446
+    }
+  ],
+  "sqrt8_crosscheck_ref": {
+    "E0": -23.479149468716834,
+    "E1h": -20.172580314188806,
+    "E2h": -17.482784028848208
+  }
+}

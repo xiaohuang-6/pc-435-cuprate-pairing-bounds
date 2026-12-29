@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+*.o
+work/
+crosscheck_bin
+ed_bin

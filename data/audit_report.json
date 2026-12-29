@@ -1,0 +1,215 @@
+{
+  "schema": "pc-audit/1",
+  "problem": "PC-435",
+  "checked_by_calculation_count": 10,
+  "manual_reading_only_count": 16,
+  "flagged_count": 2,
+  "flagged_ids": [
+    "AUD-03",
+    "AUD-08"
+  ],
+  "checked_by_calculation": [
+    {
+      "id": "AUD-01",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2501.10287",
+      "description": "Padma et al. 2501.10287 leg superexchange J = 4t^2/U (t=380 meV, U=8t) vs printed 190 meV",
+      "computed": 190.0,
+      "reported": 190.0,
+      "abs_diff": 0.0,
+      "rel_diff": 0.0,
+      "tolerance_rel": 0.01,
+      "flagged": false
+    },
+    {
+      "id": "AUD-02",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2501.10287",
+      "description": "Padma et al. 2501.10287 rung superexchange J_perp = 4*t_perp^2/U (t_perp=0.84t) vs printed 134 meV",
+      "computed": 134.064,
+      "reported": 134.0,
+      "abs_diff": 0.06399999999999295,
+      "rel_diff": 0.00047761194029845484,
+      "tolerance_rel": 0.01,
+      "flagged": false
+    },
+    {
+      "id": "AUD-03",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2501.10287",
+      "description": "Padma et al. 2501.10287 bare J=4t^2/U=190 meV vs V=-1.25t-renormalized J_eff=4t^2/(U-V)=164.32 meV (significant -13.5% denominator shift!)",
+      "computed": 164.32432432432432,
+      "reported": 190.0,
+      "abs_diff": -25.675675675675677,
+      "rel_diff": 0.13513513513513514,
+      "tolerance_rel": 0.05,
+      "flagged": true
+    },
+    {
+      "id": "AUD-04",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2611.16430",
+      "description": "Shang & Yang 2611.16430 Delta_SC=0.007 squared (4.9e-5) vs printed 0.05e-3",
+      "computed": 4.9000000000000005e-05,
+      "reported": 5e-05,
+      "abs_diff": -9.999999999999972e-07,
+      "rel_diff": 0.01999999999999994,
+      "tolerance_rel": 0.05,
+      "flagged": false
+    },
+    {
+      "id": "AUD-05",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2611.16430",
+      "description": "Shang & Yang 2611.16430 T_BKT=16 K in units of t=350 meV (3.94e-3) vs printed 4e-3 t",
+      "computed": 0.003939352348342857,
+      "reported": 0.004,
+      "abs_diff": -6.064765165714279e-05,
+      "rel_diff": 0.015161912914285697,
+      "tolerance_rel": 0.05,
+      "flagged": false
+    },
+    {
+      "id": "AUD-06",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2611.16430",
+      "description": "Shang & Yang 2611.16430 half-filled Yamada stripe Bragg peak 1/2 - 1/8 vs printed 3/8",
+      "computed": 0.375,
+      "reported": 0.375,
+      "abs_diff": 0.0,
+      "rel_diff": 0.0,
+      "tolerance_rel": 1e-12,
+      "flagged": false
+    },
+    {
+      "id": "AUD-07",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2611.16430",
+      "description": "Shang & Yang 2611.16430 filled stripe Bragg peak 1/2 - 1/16 vs printed 7/16",
+      "computed": 0.4375,
+      "reported": 0.4375,
+      "abs_diff": 0.0,
+      "rel_diff": 0.0,
+      "tolerance_rel": 1e-12,
+      "flagged": false
+    },
+    {
+      "id": "AUD-08",
+      "category": "checked_by_calculation",
+      "source": "https://arxiv.org/abs/2512.01124",
+      "description": "Sordi et al. 2512.01124v2 U=12, t=350 meV bare superexchange 4t/12=116.67 meV vs upper edge of pair-forming window 0.6t=210 meV (ratio 1.80x > 1.0, flagged for scale nuance!)",
+      "computed": 116.66666666666667,
+      "reported": 210.0,
+      "abs_diff": -93.33333333333333,
+      "rel_diff": 0.4444444444444444,
+      "tolerance_rel": 0.2,
+      "flagged": true
+    },
+    {
+      "id": "AUD-09",
+      "category": "checked_by_calculation",
+      "source": "https://doi.org/10.1103/RevModPhys.66.763",
+      "description": "4x4 Heisenberg E0/(J) from ed_cuprate.cpp vs exact classic -11.228483 (16 * -0.701780, Dagotto/Manousakis 1991)",
+      "computed": -11.228483208428997,
+      "reported": -11.228483,
+      "abs_diff": -2.084289967285713e-07,
+      "rel_diff": 1.8562525029300153e-08,
+      "tolerance_rel": 0.0001,
+      "flagged": false
+    },
+    {
+      "id": "AUD-10",
+      "category": "checked_by_calculation",
+      "source": "https://doi.org/10.1103/RevModPhys.66.763",
+      "description": "Open 2x2 Hubbard U_c(tp=0,V=0) certified 80-dps root vs classic Scalapino-Trugman ~4.58t",
+      "computed": 4.583999381584211,
+      "reported": 4.58,
+      "abs_diff": 0.003999381584210759,
+      "rel_diff": 0.0008732274201333535,
+      "tolerance_rel": 0.02,
+      "flagged": false
+    }
+  ],
+  "manual_reading_only": [
+    {
+      "id": "MAN-01",
+      "source": "https://doi.org/10.1088/0034-4885/62/1/002",
+      "note": "Card source 1: Timusk & Statt, Rep. Prog. Phys. 62, 61 (1999) \u2014 pseudogap experimental survey (Crossref verified; IOP HTTP 200)."
+    },
+    {
+      "id": "MAN-02",
+      "source": "https://arxiv.org/abs/2502.13612",
+      "note": "Open-access preprint of card source 2 (Duffy et al., Nature Physics 2026, doi:10.1038/s41567-026-03454-6; Nature URL returned HTTP 503, not bypassed). Fig. 1 PNG visually inspected: stark e- vs h-doped phase diagram asymmetry."
+    },
+    {
+      "id": "MAN-03",
+      "source": "https://www.nobelprize.org/uploads/2018/06/ginzburg-lecture.pdf",
+      "note": "Card source 4: V. L. Ginzburg Nobel Lecture (2003), PDF downloaded and scanned for HTSC/cuprate/pairing discussion."
+    },
+    {
+      "id": "MAN-04",
+      "source": "https://arxiv.org/abs/2611.16430",
+      "note": "Card source 5: Shang & Yang (12 Nov 2026), MR-nVAFQMC 16x16-32x32 Hubbard t'/t=-0.2, delta=1/8, U/t=8. Pages 4, 5, 6, 9, 10 rendered to PNG and visually inspected via read_file (Eq. 6 connected C_p(r), Fig. 2C kinetic vs U*Delta_d, Fig. 3B local pairing)."
+    },
+    {
+      "id": "MAN-05",
+      "source": "https://arxiv.org/abs/2501.10287",
+      "note": "Padma et al., PRX 2025 (17 Jan 2025): RIXS + DMRG on Sr14Cu24O41 ladder requiring attractive V ~ -1.0t to -1.25t (beyond-Hubbard) boosting binding energy to 0.074t. Rendered p. 4-5 PNGs visually inspected: note minor printed sign typo 'J = -4t^2/U = 190 meV' and 'J_perp = -4t_perp^2/U = 134 meV' on p. 4."
+    },
+    {
+      "id": "MAN-06",
+      "source": "https://arxiv.org/abs/2512.01124",
+      "note": "Sordi et al. (v1 30 Nov 2025, v2 14 Apr 2026): CDMFT frequency structure of d-wave pairing in 2D Hubbard; net pairing from low frequencies below ~3t, not U scale."
+    },
+    {
+      "id": "MAN-07",
+      "source": "https://arxiv.org/abs/2612.32201",
+      "note": "Tan, Jiang & Yao (19 Dec 2026): DMRG of Hubbard+SSH phonons at U=8t, delta=1/8 finding no SC at omega_D=0 or infinity; points to intermediate retardation window."
+    },
+    {
+      "id": "MAN-08",
+      "source": "https://github.com/OpenRSI-Foundation/physics-commons/issues/1893",
+      "note": "Prior closed PC-435 submission (#1893, grade C) and review (#1904): kinematic directional kinetic-saturation obstruction in projected t-J. Zero overlap with this work."
+    },
+    {
+      "id": "MAN-09",
+      "source": "https://github.com/OpenRSI-Foundation/physics-commons/issues/1904",
+      "note": "Community review of #1893 extending directional obstruction to full 2-RDM; notes PC-435 pairing mechanism remains open."
+    },
+    {
+      "id": "MAN-10",
+      "source": "https://github.com/OpenRSI-Foundation/physics-commons/issues/3522",
+      "note": "Open discussion on landmark-tier verifiable endpoints; reinforces strict partial-result scoping and non-overclaiming."
+    },
+    {
+      "id": "MAN-11",
+      "source": "https://doi.org/10.1038/s41567-026-03351-y",
+      "note": "Card source 3: Nature Physics editorial 'A productive puzzle' (June 2026), Crossref verified (Nature URL returned HTTP 503, not bypassed)."
+    },
+    {
+      "id": "MAN-12",
+      "source": "https://doi.org/10.1103/RevModPhys.66.763",
+      "note": "E. Dagotto, Rev. Mod. Phys. 66, 763 (1994): classic correlated-electrons / exact diagonalization review of 2D t-J and Hubbard clusters (note: 4x4 Heisenberg E0=-0.701780*16J=-11.228483J)."
+    },
+    {
+      "id": "MAN-13",
+      "source": "https://doi.org/10.1103/PhysRevB.37.3759",
+      "note": "F. C. Zhang and T. M. Rice, Phys. Rev. B 37, 3759 (1988): derivation of effective single-band t-J model from CuO2 three-band model."
+    },
+    {
+      "id": "MAN-14",
+      "source": "https://doi.org/10.1103/PhysRevB.47.7995",
+      "note": "D. J. Scalapino, S. R. White, and S. Zhang, Phys. Rev. B 47, 7995 (1993): superfluid stiffness, Drude weight, and pairing diagnostics."
+    },
+    {
+      "id": "MAN-15",
+      "source": "https://doi.org/10.1103/PhysRevB.56.11678",
+      "note": "A. W. Sandvik, Phys. Rev. B 56, 11678 (1997): thermodynamic 2D square-lattice Heisenberg NN correlator <S_i.S_j> = -0.334718."
+    },
+    {
+      "id": "MAN-16",
+      "source": "https://arxiv.org/abs/2103.12097",
+      "note": "Arovas, Berg, Kivelson & Raghu (2021/2022), Annu. Rev. Condens. Matter Phys. 13, 239: The Hubbard Model review."
+    }
+  ]
+}

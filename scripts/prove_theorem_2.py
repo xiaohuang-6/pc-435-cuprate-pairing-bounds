@@ -146,7 +146,9 @@ def build_exact_np_hubbard(nup, ndn, t, tp, U, V):
     return b, H
 
 
-def build_exact_np_tj(nup, ndn, t, tp, U, V, include_t3=True, include_Jp=True):
+def build_exact_np_tj(nup, ndn, t, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=None):
+    if exact_sw2 is None:
+        exact_sw2 = include_t3
     b = [st for st in build_fock_basis(4, nup, ndn) if (st[0] & st[1]) == 0]
     idx = {st: k for k, st in enumerate(b)}
     dim = len(b)
@@ -154,22 +156,36 @@ def build_exact_np_tj(nup, ndn, t, tp, U, V, include_t3=True, include_Jp=True):
     from prove_theorem_1 import fsign
     J = 4.0 * t * t / (U - V)
     Jp = (4.0 * tp * tp / U) if include_Jp else 0.0
+    A_nn = [[0] * 4 for _ in range(4)]
+    for i, j in NN:
+        A_nn[i][j] += 1
+        A_nn[j][i] += 1
 
-    def add_ex(edges, amp):
-        if amp == 0.0:
+    def add_ex(edges, amp, hop_amp, is_nn_edge):
+        if amp == 0.0 and (not exact_sw2 or hop_amp == 0.0):
             return
         for i, j in edges:
             for k, (u, d) in enumerate(b):
                 ui, di = (u >> i) & 1, (d >> i) & 1
                 uj, dj = (u >> j) & 1, (d >> j) & 1
                 if ui + di == 1 and uj + dj == 1:
+                    if exact_sw2:
+                        n = [((u >> r) & 1) + ((d >> r) & 1) for r in range(4)]
+                        Ni = sum(A_nn[i][s] * n[s] for s in range(4))
+                        Nj = sum(A_nn[j][s] * n[s] for s in range(4))
+                        aij = 1 if is_nn_edge else 0
+                        Dij = U + V * (Nj - Ni - aij)
+                        Dji = U + V * (Ni - Nj - aij)
+                        j_val = 2.0 * hop_amp * hop_amp * (1.0 / Dij + 1.0 / Dji)
+                    else:
+                        j_val = amp
                     szi = 0.5 if ui else -0.5
                     szj = 0.5 if uj else -0.5
-                    H[k, k] += amp * (szi * szj - 0.25)
+                    H[k, k] += j_val * (szi * szj - 0.25)
                     if ui != uj:
                         nu = u ^ (1 << i) ^ (1 << j)
                         nd = d ^ (1 << i) ^ (1 << j)
-                        H[idx[(nu, nd)], k] += amp * 0.5 * (-fsign(u, i, j) * fsign(d, i, j))
+                        H[idx[(nu, nd)], k] += j_val * 0.5 * (-fsign(u, i, j) * fsign(d, i, j))
 
     for k, (u, d) in enumerate(b):
         for i, j in NN:
@@ -188,8 +204,8 @@ def build_exact_np_tj(nup, ndn, t, tp, U, V, include_t3=True, include_Jp=True):
                         nd = (d ^ (1 << b_)) | (1 << a)
                         H[idx[(u, nd)], k] += amp * fsign(d, a, b_)
 
-    add_ex(NN, J)
-    add_ex(NNN, Jp)
+    add_ex(NN, J, t, True)
+    add_ex(NNN, Jp, tp, False)
 
     if include_t3:
         adj = {}
@@ -200,15 +216,19 @@ def build_exact_np_tj(nup, ndn, t, tp, U, V, include_t3=True, include_Jp=True):
             adj.setdefault(i, []).append((j, tp, U))
             adj.setdefault(j, []).append((i, tp, U))
         for k, (u, d) in enumerate(b):
+            n = [((u >> r) & 1) + ((d >> r) & 1) for r in range(4)]
+            N_nn = [sum(A_nn[r][s] * n[s] for s in range(4)) for r in range(4)]
             for j, nbrs in adj.items():
-                if ((u >> j) & 1) + ((d >> j) & 1) != 1:
+                if n[j] != 1:
                     continue
-                for i, tij, Dij in nbrs:
-                    if ((u >> i) & 1) + ((d >> i) & 1) != 1:
+                for i, tij, Dij_c in nbrs:
+                    if n[i] != 1:
                         continue
-                    for m, tjm, Djm in nbrs:
-                        if m == i or ((u >> m) & 1) + ((d >> m) & 1) != 0:
+                    Dij = (U + V * (N_nn[j] - N_nn[i] - A_nn[i][j])) if exact_sw2 else Dij_c
+                    for m, tjm, Djm_c in nbrs:
+                        if m == i or n[m] != 0:
                             continue
+                        Djm = (U + V * (N_nn[j] - N_nn[m] - A_nn[i][j] + A_nn[i][m])) if exact_sw2 else Djm_c
                         coef = -0.5 * tij * tjm * (1.0 / Dij + 1.0 / Djm)
                         if ((u >> i) & 1) and ((d >> j) & 1):
                             u1 = (u ^ (1 << i)) | (1 << j)
@@ -237,13 +257,17 @@ def binding_and_sym(model, U, tp, V):
         b3, H3 = build_exact_np_hubbard(2, 1, 1.0, tp, U, V)
         b2, H2 = build_exact_np_hubbard(1, 1, 1.0, tp, U, V)
     elif model == "tjt3":
-        b4, H4 = build_exact_np_tj(2, 2, 1.0, tp, U, V, include_t3=True, include_Jp=True)
-        b3, H3 = build_exact_np_tj(2, 1, 1.0, tp, U, V, include_t3=True, include_Jp=True)
-        b2, H2 = build_exact_np_tj(1, 1, 1.0, tp, U, V, include_t3=True, include_Jp=True)
+        b4, H4 = build_exact_np_tj(2, 2, 1.0, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=True)
+        b3, H3 = build_exact_np_tj(2, 1, 1.0, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=True)
+        b2, H2 = build_exact_np_tj(1, 1, 1.0, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=True)
+    elif model == "tjt3_const":
+        b4, H4 = build_exact_np_tj(2, 2, 1.0, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=False)
+        b3, H3 = build_exact_np_tj(2, 1, 1.0, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=False)
+        b2, H2 = build_exact_np_tj(1, 1, 1.0, tp, U, V, include_t3=True, include_Jp=True, exact_sw2=False)
     else:
-        b4, H4 = build_exact_np_tj(2, 2, 1.0, tp, U, V, include_t3=False, include_Jp=False)
-        b3, H3 = build_exact_np_tj(2, 1, 1.0, tp, U, V, include_t3=False, include_Jp=False)
-        b2, H2 = build_exact_np_tj(1, 1, 1.0, tp, U, V, include_t3=False, include_Jp=False)
+        b4, H4 = build_exact_np_tj(2, 2, 1.0, tp, U, V, include_t3=False, include_Jp=False, exact_sw2=False)
+        b3, H3 = build_exact_np_tj(2, 1, 1.0, tp, U, V, include_t3=False, include_Jp=False, exact_sw2=False)
+        b2, H2 = build_exact_np_tj(1, 1, 1.0, tp, U, V, include_t3=False, include_Jp=False, exact_sw2=False)
     r4 = lowest_by_irrep(H4, b4)
     r3 = lowest_by_irrep(H3, b3)
     r2 = lowest_by_irrep(H2, b2)
@@ -424,13 +448,16 @@ def main() -> None:
         for tp, V in ((0.0, 0.0), (-0.2, 0.0), (0.2, 0.0), (-0.2, -1.0), (-0.2, -1.25), (0.2, -1.25)):
             rh = binding_and_sym("hubbard", U, tp, V)
             rt3 = binding_and_sym("tjt3", U, tp, V)
+            rt3c = binding_and_sym("tjt3_const", U, tp, V)
             rtj = binding_and_sym("tj", U, tp, V)
             trunc_rows.append({
                 "U": U, "tp": tp, "V": V,
                 "Delta_p_hubbard": rh["Delta_p"],
                 "Delta_p_tjt3": rt3["Delta_p"],
+                "Delta_p_tjt3_const_UV": rt3c["Delta_p"],
                 "Delta_p_tj": rtj["Delta_p"],
                 "err_tjt3": rt3["Delta_p"] - rh["Delta_p"],
+                "err_tjt3_const_UV": rt3c["Delta_p"] - rh["Delta_p"],
                 "err_tj": rtj["Delta_p"] - rh["Delta_p"],
                 "N4_irrep_hub": rh["N4_gs_irrep"],
                 "N2_irrep_hub": rh["N2_gs_irrep"],
@@ -481,6 +508,7 @@ def main() -> None:
     out = {
         "theorem": "PC-435 Theorem 2: Exact 2x2 cuprate plaquette phase diagram for full t-t'-U-V Hubbard vs t-t'-J-J'-V-t3 and plain t-t'-J-V",
         "plaquette_geometry": "open 2x2 square (4 sites, 4 NN bonds, 2 NNN diagonal bonds; exact D4 symmetry, zero wrap collision)",
+        "tjt3_model": "exact_occ_dep_sw2 (exact occupation-dependent 2nd-order Van Vleck denominators; constant-UV column kept for comparison)",
         "exact_minimal_polynomials_tp0_V0": {
             "N2_A1_s": str(f2_min),
             "N3_E_p": str(f3_min),

@@ -74,13 +74,17 @@ def main() -> None:
         "https://arxiv.org/abs/2501.10287", J_rung, 134.0, 0.01
     ))
 
-    # AUD-03: Padma et al. 2501.10287 Schrieffer-Wolff J suppression at V = -1.25t, U = 8t!
-    # Paper fits V = -1.0t to -1.25t while quoting bare J = 4t^2/U = 190 meV; including V in the
-    # virtual doublon-holon denominator yields J_eff = 4t^2/(U-V) = 164.32 meV (-13.51% shift!).
-    J_eff_padma = 4.0 * t_meV**2 / (U_meV - (-1.25 * t_meV))
+    # AUD-03 (revised in round 1): Padma et al. arXiv:2501.10287 Methods (p. 15) & SM Sec. 3
+    # explicitly explain that J = 4t^2/U = 190 meV describes the UNDOPED ladder (V = 0), and that
+    # once V is introduced for doped calculations, J = 4t^2/(U - V) is used and U is adjusted
+    # simultaneously to keep U - V = 8t fixed (e.g., U = 6.75t at V = -1.25t), holding J = 190 meV!
+    # Therefore the -13.51% shift computed at fixed U = 8t is NOT an omission in arXiv:2501.10287.
+    V_padma_meV = -1.25 * t_meV
+    U_adj_padma_meV = 8.0 * t_meV + V_padma_meV  # U - V = 8t fixed per Methods & SM Sec. 3
+    J_eff_padma_fixed_UV = 4.0 * t_meV**2 / (U_adj_padma_meV - V_padma_meV)
     checks.append(check_rel(
-        "AUD-03", "Padma et al. 2501.10287 bare J=4t^2/U=190 meV vs V=-1.25t-renormalized J_eff=4t^2/(U-V)=164.32 meV (significant -13.5% denominator shift!)",
-        "https://arxiv.org/abs/2501.10287", J_eff_padma, 190.0, 0.05
+        "AUD-03", "Padma et al. 2501.10287 Methods/SM Sec. 3 fixed-(U-V=8t) protocol at V=-1.25t (U adjusted to 6.75t): J=4t^2/(U-V)=190.0 meV vs quoted 190 meV (revised from round-0 misreading; -13.51% applies only to fixed-U=8t sweeps, not to 2501.10287)",
+        "https://arxiv.org/abs/2501.10287", J_eff_padma_fixed_UV, 190.0, 0.01
     ))
 
     # AUD-04: Shang & Yang arXiv:2611.16430 (12 Nov 2026) Fig. 4/Sec. II.D magnitude conversion:
@@ -147,7 +151,7 @@ def main() -> None:
         {"id": "MAN-02", "source": "https://arxiv.org/abs/2502.13612", "note": "Open-access preprint of card source 2 (Duffy et al., Nature Physics 2026, doi:10.1038/s41567-026-03454-6; Nature URL returned HTTP 503, not bypassed). Fig. 1 PNG visually inspected: stark e- vs h-doped phase diagram asymmetry."},
         {"id": "MAN-03", "source": "https://www.nobelprize.org/uploads/2018/06/ginzburg-lecture.pdf", "note": "Card source 4: V. L. Ginzburg Nobel Lecture (2003), PDF downloaded and scanned for HTSC/cuprate/pairing discussion."},
         {"id": "MAN-04", "source": "https://arxiv.org/abs/2611.16430", "note": "Card source 5: Shang & Yang (12 Nov 2026), MR-nVAFQMC 16x16-32x32 Hubbard t'/t=-0.2, delta=1/8, U/t=8. Pages 4, 5, 6, 9, 10 rendered to PNG and visually inspected via read_file (Eq. 6 connected C_p(r), Fig. 2C kinetic vs U*Delta_d, Fig. 3B local pairing)."},
-        {"id": "MAN-05", "source": "https://arxiv.org/abs/2501.10287", "note": "Padma et al., PRX 2025 (17 Jan 2025): RIXS + DMRG on Sr14Cu24O41 ladder requiring attractive V ~ -1.0t to -1.25t (beyond-Hubbard) boosting binding energy to 0.074t. Rendered p. 4-5 PNGs visually inspected: note minor printed sign typo 'J = -4t^2/U = 190 meV' and 'J_perp = -4t_perp^2/U = 134 meV' on p. 4."},
+        {"id": "MAN-05", "source": "https://arxiv.org/abs/2501.10287", "note": "Padma et al., PRX 2025 (17 Jan 2025): RIXS + DMRG on Sr14Cu24O41 ladder requiring attractive V ~ -1.0t to -1.25t (beyond-Hubbard) boosting binding energy to 0.074t. Methods (p. 15) & SM Sec. 3 explicitly state V is introduced only for doped ladders using J = 4t^2/(U-V) with U adjusted to keep U-V=8t and J=190 meV fixed (revising round-0 AUD-03). Minor printed sign typo 'J = -4t^2/U = 190 meV' (p. 4) and 'J = -4t^2/(U-V)' (p. 15) remains noted."},
         {"id": "MAN-06", "source": "https://arxiv.org/abs/2512.01124", "note": "Sordi et al. (v1 30 Nov 2025, v2 14 Apr 2026): CDMFT frequency structure of d-wave pairing in 2D Hubbard; net pairing from low frequencies below ~3t, not U scale."},
         {"id": "MAN-07", "source": "https://arxiv.org/abs/2612.32201", "note": "Tan, Jiang & Yao (19 Dec 2026): DMRG of Hubbard+SSH phonons at U=8t, delta=1/8 finding no SC at omega_D=0 or infinity; points to intermediate retardation window."},
         {"id": "MAN-08", "source": "https://github.com/OpenRSI-Foundation/physics-commons/issues/1893", "note": "Prior closed PC-435 submission (#1893, grade C) and review (#1904): kinematic directional kinetic-saturation obstruction in projected t-J. Zero overlap with this work."},

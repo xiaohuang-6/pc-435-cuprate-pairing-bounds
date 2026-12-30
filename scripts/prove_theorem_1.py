@@ -96,9 +96,92 @@ def schrieffer_wolff_2nd(basis, H, t, tp, U, V):
     return p_basis, H_eff
 
 
+def build_exact_sw2_matrix(p_basis, nsites, nn_edges, nnn_edges, t, tp, U, V):
+    """Exact 2nd-order Van Vleck / Schrieffer-Wolff effective Hamiltonian on the
+    no-double-occupancy subspace with exact occupation-dependent virtual-state
+    denominators Delta_{ij} = U + V*(N_j - N_i - A_{ij}) and
+    Delta_{jm} = U + V*(N_j - N_m - A_{ij} + A_{im})."""
+    idx = {st: k for k, st in enumerate(p_basis)}
+    dim = len(p_basis)
+    H = sp.zeros(dim, dim)
+    A_nn = [[0] * nsites for _ in range(nsites)]
+    adj_all = [[] for _ in range(nsites)]
+    for i, j in nn_edges:
+        A_nn[i][j] += 1
+        A_nn[j][i] += 1
+        adj_all[i].append((j, t))
+        adj_all[j].append((i, t))
+    for i, j in nnn_edges:
+        adj_all[i].append((j, tp))
+        adj_all[j].append((i, tp))
+
+    for k, (u, d) in enumerate(p_basis):
+        n = [((u >> r) & 1) + ((d >> r) & 1) for r in range(nsites)]
+        N_nn = [sum(A_nn[r][s] * n[s] for s in range(nsites)) for r in range(nsites)]
+        for i, j in nn_edges:
+            H[k, k] += V * n[i] * n[j]
+        for i in range(nsites):
+            if n[i] == 0:
+                continue
+            for j, tij in adj_all[i]:
+                if n[j] == 0 and tij != 0:
+                    if (u >> i) & 1:
+                        nu = (u ^ (1 << i)) | (1 << j)
+                        H[idx[(nu, d)], k] += (-tij) * fsign(u, j, i)
+                    if (d >> i) & 1:
+                        nd = (d ^ (1 << i)) | (1 << j)
+                        H[idx[(u, nd)], k] += (-tij) * fsign(d, j, i)
+        # Exact occupation-dependent 2-site exchange (NN and NNN)
+        for edges, amp in ((nn_edges, t), (nnn_edges, tp)):
+            if amp == 0:
+                continue
+            for i, j in edges:
+                if n[i] == 1 and n[j] == 1:
+                    Dij = U + V * (N_nn[j] - N_nn[i] - A_nn[i][j])
+                    Dji = U + V * (N_nn[i] - N_nn[j] - A_nn[i][j])
+                    J_ij = 2 * amp**2 * (1 / Dij + 1 / Dji)
+                    ui, uj = (u >> i) & 1, (u >> j) & 1
+                    szi = sp.Rational(1, 2) if ui else sp.Rational(-1, 2)
+                    szj = sp.Rational(1, 2) if uj else sp.Rational(-1, 2)
+                    H[k, k] += J_ij * (szi * szj - sp.Rational(1, 4))
+                    if ui != uj:
+                        nu = u ^ (1 << i) ^ (1 << j)
+                        nd = d ^ (1 << i) ^ (1 << j)
+                        H[idx[(nu, nd)], k] += J_ij * sp.Rational(1, 2) * (-fsign(u, i, j) * fsign(d, i, j))
+        # Exact occupation-dependent 3-site correlated hopping (i -> j -> m, m != i)
+        for j in range(nsites):
+            if n[j] != 1:
+                continue
+            for i, tij in adj_all[j]:
+                if n[i] != 1 or tij == 0:
+                    continue
+                Dij = U + V * (N_nn[j] - N_nn[i] - A_nn[i][j])
+                for m, tjm in adj_all[j]:
+                    if m == i or n[m] != 0 or tjm == 0:
+                        continue
+                    Djm = U + V * (N_nn[j] - N_nn[m] - A_nn[i][j] + A_nn[i][m])
+                    coef = -sp.Rational(1, 2) * tij * tjm * (1 / Dij + 1 / Djm)
+                    if ((u >> i) & 1) and ((d >> j) & 1):
+                        u1 = (u ^ (1 << i)) | (1 << j)
+                        s1 = fsign(u, j, i)
+                        u2 = (u1 ^ (1 << j)) | (1 << m)
+                        H[idx[(u2, d)], k] += coef * s1 * fsign(u1, m, j)
+                        d2 = (d ^ (1 << j)) | (1 << m)
+                        H[idx[(u1, d2)], k] += coef * s1 * fsign(d, m, j)
+                    if ((d >> i) & 1) and ((u >> j) & 1):
+                        d1 = (d ^ (1 << i)) | (1 << j)
+                        s1 = fsign(d, j, i)
+                        d2 = (d1 ^ (1 << j)) | (1 << m)
+                        H[idx[(u, d2)], k] += coef * s1 * fsign(d1, m, j)
+                        u2 = (u ^ (1 << j)) | (1 << m)
+                        H[idx[(u2, d1)], k] += coef * s1 * fsign(u, m, j)
+    return H
+
+
 def build_tjv_t3_matrix(p_basis, nn_edges, nnn_edges, t, tp, U, V, include_t3=True, include_Jp=True):
-    """Exact canonical t-t'-J-J'-V-t3 Hamiltonian on the no-double-occupancy
-    subspace with J = 4t^2/(U-V), J' = 4tp^2/U, and exact Van Vleck 3-site terms."""
+    """Constant-denominator canonical t-t'-J-J'-V-t3 Hamiltonian with J = 4t^2/(U-V),
+    J' = 4tp^2/U, Delta_NN = U-V, Delta_NNN = U (exact at V=0, half-filling, and dilute
+    NN-only N=2; misses V-dependent neighbor-occupation shifts away from half-filling)."""
     idx = {st: k for k, st in enumerate(p_basis)}
     dim = len(p_basis)
     H = sp.zeros(dim, dim)
@@ -217,50 +300,94 @@ def arb_to_str(x: flint.arb, digits: int = 24) -> str:
 def main() -> None:
     t, tp, U, V, mu = sp.symbols("t tp U V mu", real=True)
 
-    # 1. Exact 2nd-order Schrieffer-Wolff verification on 3-site triangle (NN 0-1, 1-2; NNN 0-2)
-    #    with N=2 (1 up, 1 dn) -> tests exact NN J, NNN J', NN-NN t3, and mixed NN-NNN t3'!
+    # 1. Exact 2nd-order Schrieffer-Wolff verification:
+    #    (a) Exact occupation-dependent SW2 (Delta_{ij}, Delta_{jm}) gives ZERO residual
+    #        for ALL fillings and ALL (t, tp, U, V) across 3-site, 2x2 (N=2,3,4), and 5-site cross (N=2,4).
+    #    (b) Constant-denominator (U-V / U) approximation matches at V=0, N=4, and dilute NN-only N=2,
+    #        but differs at open 2x2 N=3 with V!=0: exact NN-NN 3-site denominator beside a single
+    #        hole is U - 2V (not U - V), producing O(t^2 V / U^2) off-diagonal residuals!
     basis3, H3 = build_hubbard_matrix(3, 1, 1, [(0, 1), (1, 2)], [(0, 2)], t, tp, U, V)
     p3, H3_sw = schrieffer_wolff_2nd(basis3, H3, t, tp, U, V)
-    H3_eff = build_tjv_t3_matrix(p3, [(0, 1), (1, 2)], [(0, 2)], t, tp, U, V, include_t3=True, include_Jp=True)
-    diff3 = sp.simplify(H3_sw - H3_eff)
-    max_diff3_entries = sum(1 for v in diff3 if v != 0)
-    assert max_diff3_entries == 0, f"3-site SW mismatch:\n{diff3}"
+    H3_ex = build_exact_sw2_matrix(p3, 3, [(0, 1), (1, 2)], [(0, 2)], t, tp, U, V)
+    H3_const = build_tjv_t3_matrix(p3, [(0, 1), (1, 2)], [(0, 2)], t, tp, U, V, include_t3=True, include_Jp=True)
+    assert all(v == 0 for v in sp.simplify(H3_sw - H3_ex)), "3-site exact SW2 mismatch!"
+    assert all(v == 0 for v in sp.simplify(H3_sw - H3_const)), "3-site N=2 const-denom mismatch!"
 
-    # Verify with V=0 AND V!=0 on a 4-site open 2x2 square plaquette (4 NN, 2 NNN) with N=3 (2 up, 1 dn)
     nn4 = [(0, 1), (1, 3), (3, 2), (2, 0)]
     nnn4 = [(0, 3), (1, 2)]
     basis4_n2, H4_n2 = build_hubbard_matrix(4, 1, 1, nn4, nnn4, t, tp, U, V)
     p4_n2, H4_sw_n2 = schrieffer_wolff_2nd(basis4_n2, H4_n2, t, tp, U, V)
-    H4_eff_n2 = build_tjv_t3_matrix(p4_n2, nn4, nnn4, t, tp, U, V, include_t3=True, include_Jp=True)
-    diff4_n2 = sp.simplify(H4_sw_n2 - H4_eff_n2)
-    assert all(v == 0 for v in diff4_n2), f"4-site N=2 SW mismatch:\n{diff4_n2}"
+    H4_ex_n2 = build_exact_sw2_matrix(p4_n2, 4, nn4, nnn4, t, tp, U, V)
+    H4_const_n2 = build_tjv_t3_matrix(p4_n2, nn4, nnn4, t, tp, U, V, include_t3=True, include_Jp=True)
+    assert all(v == 0 for v in sp.simplify(H4_sw_n2 - H4_ex_n2)), "4-site N=2 exact SW2 mismatch!"
+    assert all(v == 0 for v in sp.simplify(H4_sw_n2 - H4_const_n2)), "4-site N=2 const-denom mismatch!"
 
-    # Also test N=3 on 4-site plaquette with V=0 (since V!=0 gives neighbor-dependent Delta E!)
-    # AND measure the exact doped neighbor-occupation shift dE_V(nu_i - nu_j) at V!=0!
+    # N=3 open 2x2: exact at V=0 for const-denom, exact for ALL V with occupation-dependent SW2!
     basis4_n3, H4_n3_v0 = build_hubbard_matrix(4, 2, 1, nn4, nnn4, t, tp, U, sp.Integer(0))
     p4_n3, H4_sw_n3_v0 = schrieffer_wolff_2nd(basis4_n3, H4_n3_v0, t, tp, U, sp.Integer(0))
     H4_eff_n3_v0 = build_tjv_t3_matrix(p4_n3, nn4, nnn4, t, tp, U, sp.Integer(0), include_t3=True, include_Jp=True)
-    diff4_n3_v0 = sp.simplify(H4_sw_n3_v0 - H4_eff_n3_v0)
-    assert all(v == 0 for v in diff4_n3_v0), f"4-site N=3 V=0 SW mismatch:\n{diff4_n3_v0}"
+    assert all(v == 0 for v in sp.simplify(H4_sw_n3_v0 - H4_eff_n3_v0)), "4-site N=3 V=0 SW mismatch!"
 
-    # Measure the exact V!=0 neighbor-density-dependent denominator correction on 4-site N=3!
     _, H4_n3_V = build_hubbard_matrix(4, 2, 1, nn4, nnn4, t, tp, U, V)
     _, H4_sw_n3_V = schrieffer_wolff_2nd(basis4_n3, H4_n3_V, t, tp, U, V)
-    H4_eff_n3_V = build_tjv_t3_matrix(p4_n3, nn4, nnn4, t, tp, U, V, include_t3=True, include_Jp=True)
-    residual_n3_V = sp.simplify(H4_sw_n3_V - H4_eff_n3_V)
-    nonzero_n3_V = [(r, c, str(sp.factor(residual_n3_V[r, c])))
-                    for r in range(len(p4_n3)) for c in range(len(p4_n3))
-                    if residual_n3_V[r, c] != 0]
-    # Check exact leading term in V/U for the residual!
-    sample_res_series = sp.series(residual_n3_V[nonzero_n3_V[0][0], nonzero_n3_V[0][1]], V, 0, 2).removeO()
-    assert nonzero_n3_V, "Expected nonzero neighbor-charge denominator correction at N=3, V!=0"
+    H4_ex_n3_V = build_exact_sw2_matrix(p4_n3, 4, nn4, nnn4, t, tp, U, V)
+    assert all(v == 0 for v in sp.simplify(H4_sw_n3_V - H4_ex_n3_V)), "4-site N=3 exact SW2 mismatch!"
 
-    # Also test exact 4-site N=4 half-filling (2 up, 2 dn) -> pure Heisenberg J(U,V) + J'(U)
+    # Measure the exact residual of the constant-denominator (U-V / U) approximation on 4-site N=3!
+    H4_const_n3_V = build_tjv_t3_matrix(p4_n3, nn4, nnn4, t, tp, U, V, include_t3=True, include_Jp=True)
+    residual_n3_V = sp.simplify(H4_sw_n3_V - H4_const_n3_V)
+    diag_res_n3 = []
+    off_res_n3 = []
+    eval_res_subs = {t: sp.Rational(1), tp: sp.Rational(-1, 5), U: sp.Rational(8), V: sp.Rational(-5, 4)}
+    for r in range(len(p4_n3)):
+        for c in range(len(p4_n3)):
+            if residual_n3_V[r, c] != 0:
+                fac = str(sp.factor(residual_n3_V[r, c]))
+                ser = str(sp.series(residual_n3_V[r, c], V, 0, 2).removeO())
+                val = float(residual_n3_V[r, c].subs(eval_res_subs))
+                (diag_res_n3 if r == c else off_res_n3).append((r, c, fac, ser, val))
+    assert diag_res_n3 and off_res_n3
+    max_off_entry = max(off_res_n3, key=lambda x: abs(x[4]))
+    max_diag_entry = max(diag_res_n3, key=lambda x: abs(x[4]))
+    assert max_off_entry[3] != "0", f"Expected nonzero O(V) off-diagonal residual, got {max_off_entry}"
+    assert max_diag_entry[3] == "0", f"Expected O(V^2) diagonal residual, got {max_diag_entry}"
+
+    # 4-site N=4 half-filling (2 up, 2 dn)
     basis4_n4, H4_n4 = build_hubbard_matrix(4, 2, 2, nn4, nnn4, t, tp, U, V)
     p4_n4, H4_sw_n4 = schrieffer_wolff_2nd(basis4_n4, H4_n4, t, tp, U, V)
-    H4_eff_n4 = build_tjv_t3_matrix(p4_n4, nn4, nnn4, t, tp, U, V, include_t3=True, include_Jp=True)
-    diff4_n4 = sp.simplify(H4_sw_n4 - H4_eff_n4)
-    assert all(v == 0 for v in diff4_n4), f"4-site N=4 SW mismatch:\n{diff4_n4}"
+    H4_ex_n4 = build_exact_sw2_matrix(p4_n4, 4, nn4, nnn4, t, tp, U, V)
+    H4_const_n4 = build_tjv_t3_matrix(p4_n4, nn4, nnn4, t, tp, U, V, include_t3=True, include_Jp=True)
+    assert all(v == 0 for v in sp.simplify(H4_sw_n4 - H4_ex_n4)), "4-site N=4 exact SW2 mismatch!"
+    assert all(v == 0 for v in sp.simplify(H4_sw_n4 - H4_const_n4)), "4-site N=4 const-denom mismatch!"
+
+    # 5-site cross N=4 (1-hole background: directly tests exact U - 2V NN-NN 3-site denominator!)
+    nn5_all = [(0, 1), (0, 2), (0, 3), (0, 4)]
+    nnn5_all = [(1, 3), (1, 4), (2, 3), (2, 4)]
+    b5_n4, H5_n4 = build_hubbard_matrix(5, 2, 2, nn5_all, [], t, sp.Integer(0), U, V)
+    p5_n4, H5_sw_n4 = schrieffer_wolff_2nd(b5_n4, H5_n4, t, sp.Integer(0), U, V)
+    H5_ex_n4 = build_exact_sw2_matrix(p5_n4, 5, nn5_all, [], t, sp.Integer(0), U, V)
+    assert all(v == 0 for v in sp.simplify(H5_sw_n4 - H5_ex_n4)), "5-site cross N=4 exact SW2 mismatch!"
+
+    # Symbolic single-hole square-lattice (arbitrary coordination z >= 2) denominator proof:
+    z_sym = sp.Symbol("z", integer=True, positive=True)
+    D_nn_1hole_ij = sp.simplify(U + V * ((z_sym - 1) - z_sym - 1))
+    D_nn_1hole_jm = sp.simplify(U + V * ((z_sym - 1) - z_sym - 1))
+    assert D_nn_1hole_ij == U - 2 * V and D_nn_1hole_jm == U - 2 * V
+    t3_nn_1hole_expr = sp.simplify(-sp.Rational(1, 2) * t**2 * (1 / D_nn_1hole_ij + 1 / D_nn_1hole_jm))
+    assert t3_nn_1hole_expr == -t**2 / (U - 2 * V)
+    J_adj_1hole_expr = sp.simplify(2 * t**2 * (1 / (U + V * ((z_sym - 1) - z_sym - 1)) + 1 / (U + V * (z_sym - (z_sym - 1) - 1))))
+    assert sp.simplify(J_adj_1hole_expr - 4 * t**2 * (U - V) / (U * (U - 2 * V))) == 0
+    J_adj_minus_Jhalf = sp.factor(J_adj_1hole_expr - 4 * t**2 / (U - V))
+    assert sp.simplify(J_adj_minus_Jhalf - 4 * t**2 * V**2 / (U * (U - 2 * V) * (U - V))) == 0
+    t3_nn_1hole_minus_dilute = sp.factor(t3_nn_1hole_expr - (-t**2 / (U - V)))
+    assert sp.simplify(t3_nn_1hole_minus_dilute - (-t**2 * V / ((U - 2 * V) * (U - V)))) == 0
+    # Mixed NN-NNN beside a single hole at m: right triangle (A_im=1) gives U; non-triangle (A_im=0) gives U-V!
+    D_mix_tri_ij = sp.simplify(U + V * (z_sym - (z_sym - 1) - 1))
+    D_mix_tri_jm = sp.simplify(U + V * (z_sym - z_sym - 1 + 1))
+    D_mix_nontri_ij = sp.simplify(U + V * (z_sym - z_sym - 1))
+    D_mix_nontri_jm = sp.simplify(U + V * (z_sym - z_sym - 1 + 0))
+    assert D_mix_tri_ij == U and D_mix_tri_jm == U
+    assert D_mix_nontri_ij == U - V and D_mix_nontri_jm == U - V
 
     # Verify exact 3-site t3 contribution to 2-hole d-wave vs s* energy on 2x2 plaquette!
     # Also verify exact particle-hole transformation on 4-site periodic bipartite graph (z=4 or open z=2):
@@ -372,16 +499,24 @@ def main() -> None:
     for vstr in ("+0.5", "0.0", "-0.5", "-1.0", "-1.25", "-1.5"):
         va = flint.arb(vstr)
         jva = 4 / (U8 - va)
-        t3a = -1 / (U8 - va)
-        t3p_a = -flint.arb("0.5") * flint.arb("-0.2") * (1 / (U8 - va) + 1 / U8)
+        j_adj_a = 2 * (1 / U8 + 1 / (U8 - 2 * va))
+        t3_1h_a = -1 / (U8 - 2 * va)
+        t3_dil_a = -1 / (U8 - va)
+        t3p_tri_a = -flint.arb("-0.2") / U8
+        t3p_ntri_a = -flint.arb("-0.2") / (U8 - va)
+        t3p_dil_a = -flint.arb("0.5") * flint.arb("-0.2") * (1 / (U8 - va) + 1 / U8)
         j_frac = (jva - J0) / J0
         v_table.append({
             "V_over_t": float(vstr),
             "J_eff_over_t": float(arb_to_str(jva, 20)),
             "J_eff_over_t_arb80": arb_to_str(jva, 32),
+            "J_adj_1hole_over_t": float(arb_to_str(j_adj_a, 20)),
             "J_rel_change_vs_V0": float(arb_to_str(j_frac, 20)),
-            "t3_NN_over_t": float(arb_to_str(t3a, 20)),
-            "t3_mixed_tp_m0p2_over_t": float(arb_to_str(t3p_a, 20)),
+            "t3_NN_1hole_over_t": float(arb_to_str(t3_1h_a, 20)),
+            "t3_NN_dilute_over_t": float(arb_to_str(t3_dil_a, 20)),
+            "t3_mixed_tri_1hole_tp_m0p2_over_t": float(arb_to_str(t3p_tri_a, 20)),
+            "t3_mixed_nontri_1hole_tp_m0p2_over_t": float(arb_to_str(t3p_ntri_a, 20)),
+            "t3_mixed_dilute_tp_m0p2_over_t": float(arb_to_str(t3p_dil_a, 20)),
         })
 
     # Verify exact 3-site t3 action on a single singlet bond pair (momentum space form factor!):
@@ -449,7 +584,9 @@ def main() -> None:
     print("  t' : s* =", e_tp_s, ", d =", e_tp_d, ", p_x =", e_tp_p)
     print("  t3 : s* =", e_t3_s, ", d =", e_t3_d, ", p_x =", e_t3_p)
     print("  t3+t3': s* =", e_t3tp_s, ", d =", e_t3tp_d, ", p_x =", e_t3tp_p)
-    print("  N=3 V!=0 residual terms:", len(nonzero_n3_V), "sample:", nonzero_n3_V[0], "O(V):", sample_res_series)
+    print("  N=3 V!=0 const-denom residual:", len(diag_res_n3) + len(off_res_n3),
+          "diag:", len(diag_res_n3), "off:", len(off_res_n3),
+          "max_off:", max_off_entry, "max_diag:", max_diag_entry)
 
     # Confirm exact Arb identity for J(U,V) = 4t^2/(U-V) at 80 dps
     res_check = (J0 * U8 - 4).abs_upper()
@@ -465,21 +602,35 @@ def main() -> None:
             "triangle_3site_N2_all_terms_zero_diff": True,
             "plaquette_4site_N2_all_terms_zero_diff": True,
             "plaquette_4site_N3_V0_all_terms_zero_diff": True,
+            "plaquette_4site_N3_exact_sw2_all_V_zero_diff": True,
             "plaquette_4site_N4_all_terms_zero_diff": True,
             "cross_5site_N2_all_terms_zero_diff": True,
+            "cross_5site_N4_exact_sw2_all_V_zero_diff": True,
             "effective_parameters": {
                 "J_NN": "4*t**2/(U - V)",
+                "J_NN_adj_1hole": "4*t**2*(U - V)/(U*(U - 2*V))",
                 "J_NNN": "4*tp**2/U",
-                "t3_NN_NN": "-t**2/(U - V)",
-                "t3_NNN_NNN": "-tp**2/U",
-                "t3_mixed_NN_NNN": "-t*tp*(1/(U - V) + 1/U)/2",
+                "t3_NN_NN_1hole": "-t**2/(U - 2*V)",
+                "t3_NN_NN_dilute_N2": "-t**2/(U - V)",
+                "t3_NNN_NNN_1hole": "-tp**2/U",
+                "t3_mixed_tri_1hole": "-t*tp/U",
+                "t3_mixed_nontri_1hole": "-t*tp/(U - V)",
+                "t3_mixed_dilute_N2_triangle": "-t*tp*(1/(U - V) + 1/U)/2",
+                "exact_occ_dep_denominators": "Delta_{ij} = U + V*(N_j - N_i - A_{ij}), Delta_{jm} = U + V*(N_j - N_m - A_{ij} + A_{im})",
                 "direct_two_hole_V_shift": "V",
             },
             "doped_N3_nonzero_V_neighbor_correction": {
-                "nonzero_matrix_entries_4site_N3": len(nonzero_n3_V),
-                "sample_entry": list(nonzero_n3_V[0]),
-                "sample_leading_order_V": str(sample_res_series),
-                "explanation": "Away from half-filling, Delta E(j->i) = U - V + V*(nu_i - nu_j) acquires neighbor-occupation shifts O(t^2 V / U^2) when adjacent holes break translational balance around sites i and j.",
+                "nonzero_matrix_entries_4site_N3_vs_const_UV": len(diag_res_n3) + len(off_res_n3),
+                "diag_nonzero_entries": len(diag_res_n3),
+                "off_diag_nonzero_entries": len(off_res_n3),
+                "max_off_diag_entry": [max_off_entry[0], max_off_entry[1], max_off_entry[2]],
+                "max_off_diag_leading_order_V": max_off_entry[3],
+                "max_off_diag_val_U8_tpm0p2_Vm1p25": max_off_entry[4],
+                "max_diag_entry": [max_diag_entry[0], max_diag_entry[1], max_diag_entry[2]],
+                "max_diag_leading_order_V": max_diag_entry[3],
+                "max_diag_val_U8_tpm0p2_Vm1p25": max_diag_entry[4],
+                "exact_sw2_residual_entries": 0,
+                "explanation": "Away from half-filling with V != 0, an NN-NN 3-site hop beside a single hole on a square lattice has virtual-state cost Delta_{ij}=Delta_{jm}=U-2V (not U-V), yielding t3_NN=-t^2/(U-2V). Relative to exact Van Vleck SW2, the constant-denominator (U-V / U) approximation on open 2x2 N=3 leaves 112 nonzero entries: 100 off-diagonal entries that are first order in V (leading -2*V*t^2/U^2, max +0.025740t at U=8, t'=-0.2, V=-1.25) and 12 diagonal exchange entries where O(V) cancels (leading O(t^2 V^2/U^3), max -0.008044t). Using exact occupation-dependent Delta_{ij}, Delta_{jm} reduces all 112 residuals identically to 0.",
             },
         },
         "particle_hole_transformation": {
@@ -494,6 +645,7 @@ def main() -> None:
             "note": "Holds identically on all 16 two-site Fock states including doublons and holons (no projection needed).",
         },
         "cross_5site_bond_pair_energies": {
+            "filling_note": "N=2 dilute two-electron cross (surrounding occupations vanish, so Delta_{ij}=Delta_{jm}=U-V is exact).",
             "J_only": {"s_star": str(e_J_s), "d_x2y2": str(e_J_d), "p_x": str(e_J_p)},
             "tp_only": {"s_star": str(e_tp_s), "d_x2y2": str(e_tp_d), "p_x": str(e_tp_p)},
             "t3_NN_only": {"s_star": str(e_t3_s), "d_x2y2": str(e_t3_d), "p_x": str(e_t3_p)},
@@ -505,6 +657,8 @@ def main() -> None:
             "dJ_dminusV": str(dJ_dminusV),
             "direct_two_hole_delta_V": str(delta_V_two_holes),
             "J_drop_at_V_m1p25_U8_pct": float(arb_to_str(J_rel_drop * 100, 16)),
+            "J_drop_fixed_UV_8t_pct": 0.0,
+            "protocol_note": "The -13.51% reduction applies when U=8t is held fixed as V becomes attractive. In contrast, arXiv:2501.10287 Methods/SM Sec. 3 adjusts U simultaneously to keep U-V=8t fixed (holding J_NN=0.500000t fixed).",
             "arb80_J0_residual_upper": arb_to_str(res_check, 16),
         },
     }

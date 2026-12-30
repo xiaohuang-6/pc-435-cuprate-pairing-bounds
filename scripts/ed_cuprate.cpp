@@ -1,5 +1,5 @@
-// Exact Symmetry-Sector Lanczos + Kato-Temple Certified Diagonalization Engine
-// for PC-435: 2D Extended Hubbard (t-t'-U-V) and Projected t-t'-J-J'-V-t3 Models.
+// Exact Symmetry-Sector Lanczos Diagonalization Engine (with Heuristic Kato-Temple Estimates)
+// for PC-435: 2D Extended Hubbard (t-t'-U-V) and Exact 2nd-Order Schrieffer-Wolff / t-t'-J-V Models.
 //
 // Zero external dependencies (ISO C++17). Compile with:
 //   g++ -std=c++17 -O2 -Wall -Wextra -Werror -o ed_bin scripts/ed_cuprate.cpp
@@ -12,8 +12,13 @@
 //  - Exact D4 / C4 point-group irrep projection at K=(0,0) (A1/s*, B1/d_{x^2-y^2},
 //    B2/d_{xy}, A2/g, E/p) using invariant-subspace-projected Lanczos.
 //  - Full Gram-Schmidt reorthogonalized Lanczos with explicit residual norm
-//    r = ||H psi - lambda psi||_2 and certified Kato-Temple bracket:
-//      E_0 in [lambda_0 - r^2 / (gamma_1 - lambda_0), lambda_0], gamma_1 = lambda_1 - r_1.
+//    r = ||H psi - lambda psi||_2 (guaranteeing dist(lambda, spec(H)) <= r in exact
+//    arithmetic) and heuristic Kato-Temple-form error estimate:
+//      kt_width = r_0^2 / (gamma_1 - lambda_0), gamma_1 = lambda_1 - r_1
+//    (NOT a certified lower bound on E_0 without an independent proof that
+//    gamma_1 <= lambda_1 and that the Krylov seed overlaps the true ground state).
+//  - Exact occupation-dependent 2nd-order Schrieffer-Wolff denominators
+//    Delta_{ij} = U + V*(N_j - N_i - A_{ij}), Delta_{jm} = U + V*(N_j - N_m - A_{ij} + A_{im}).
 //  - Exact Hellmann-Feynman energy decomposition (kin_t, kin_tp, U/J/Jp/t3, V).
 //  - Exact spin structure factor S(q), charge structure factor N_c(q),
 //    NN singlet bond matrix max eigenvalue lambda_max(Gamma), and Wick-subtracted
@@ -89,6 +94,7 @@ struct Lattice {
     std::vector<std::pair<int, int>> coords;
     std::vector<std::pair<int, int>> nn_bonds;   // undirected (i,j) with multiplicity
     std::vector<std::pair<int, int>> nnn_bonds;  // undirected (i,j) with multiplicity
+    std::vector<std::vector<uint8_t>> A_nn;      // NN bond multiplicity matrix A_nn[i][j]
     // Directed neighbor lists (to, type: 0=NN, 1=NNN, dx, dy)
     struct DirBond { int to; int type; int dx; int dy; };
     std::vector<std::vector<DirBond>> nbrs;
@@ -157,6 +163,8 @@ struct Lattice {
         L.coords = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
         L.nn_bonds = {{0, 1}, {1, 3}, {3, 2}, {2, 0}};
         L.nnn_bonds = {{0, 3}, {1, 2}};
+        L.A_nn.assign(4, std::vector<uint8_t>(4, 0));
+        for (auto [i, j] : L.nn_bonds) { L.A_nn[i][j] += 1; L.A_nn[j][i] += 1; }
         L.nbrs.resize(4);
         for (auto [i, j] : L.nn_bonds) {
             L.nbrs[i].push_back({j, 0, L.coords[j].first - L.coords[i].first, L.coords[j].second - L.coords[i].second});
@@ -213,6 +221,8 @@ struct Lattice {
                 if (dx > 0) L.nnn_bonds.push_back({i, j});
             }
         }
+        L.A_nn.assign(L.ns, std::vector<uint8_t>(L.ns, 0));
+        for (auto [i, j] : L.nn_bonds) { L.A_nn[i][j] += 1; L.A_nn[j][i] += 1; }
         // Translations (index 0 = identity (0,0))
         int zero_idx = L.find_site(0, 0);
         std::vector<int> order(L.ns);
@@ -366,6 +376,7 @@ struct Params {
     double Jp = 0.0;
     bool include_t3 = false;
     bool include_Jp = false;
+    bool exact_sw2 = false; // If true, use exact occupation-dependent 2nd-order SW denominators
     // Component masks for Hellmann-Feynman decomposition:
     // 0 = full, 1 = kin_t, 2 = kin_tp, 3 = U, 4 = V, 5 = J, 6 = Jp, 7 = t3
     int component = 0;
@@ -506,9 +517,10 @@ struct Sector {
         const bool do_tp = (p.tp != 0.0);
         const bool do_U  = p.is_hubbard && (p.U != 0.0);
         const bool do_V  = (p.V != 0.0);
-        const bool do_J  = !p.is_hubbard && (p.J != 0.0);
-        const bool do_Jp = !p.is_hubbard && p.include_Jp && (p.Jp != 0.0);
+        const bool do_J  = !p.is_hubbard && (p.exact_sw2 ? (p.t != 0.0) : (p.J != 0.0));
+        const bool do_Jp = !p.is_hubbard && p.include_Jp && (p.exact_sw2 ? (p.tp != 0.0) : (p.Jp != 0.0));
         const bool do_t3 = !p.is_hubbard && p.include_t3;
+        const bool use_ex = p.exact_sw2 && !p.is_hubbard && (p.V != 0.0);
         const double inv_UV = (p.U - p.V != 0.0) ? 1.0 / (p.U - p.V) : 0.0;
         const double inv_U  = (p.U != 0.0) ? 1.0 / p.U : 0.0;
         const auto& kp = L.k_phase[kidx];
@@ -533,6 +545,16 @@ struct Sector {
             acc.clear();
             uint64_t u = 0, d = 0;
             unpack(reps[a], u, d);
+            int N_nn[24];
+            if (use_ex && (do_J || do_Jp || do_t3)) {
+                for (int r = 0; r < ns; ++r) N_nn[r] = 0;
+                for (auto [i, j] : L.nn_bonds) {
+                    int ni = int((u >> i) & 1ULL) + int((d >> i) & 1ULL);
+                    int nj = int((u >> j) & 1ULL) + int((d >> j) & 1ULL);
+                    N_nn[i] += nj;
+                    N_nn[j] += ni;
+                }
+            }
             double diag = 0.0;
             if (do_U) diag += p.U * popcnt64(u & d);
             if (do_V) {
@@ -547,10 +569,17 @@ struct Sector {
                     int ui = int((u >> i) & 1ULL), di = int((d >> i) & 1ULL);
                     int uj = int((u >> j) & 1ULL), dj = int((d >> j) & 1ULL);
                     if (ui + di == 1 && uj + dj == 1) {
-                        diag += p.J * ((ui ? 0.5 : -0.5) * (uj ? 0.5 : -0.5) - 0.25);
+                        double jval = p.J;
+                        if (use_ex) {
+                            int aij = int(L.A_nn[i][j]);
+                            double Dij = p.U + p.V * (N_nn[j] - N_nn[i] - aij);
+                            double Dji = p.U + p.V * (N_nn[i] - N_nn[j] - aij);
+                            jval = 2.0 * p.t * p.t * (1.0 / Dij + 1.0 / Dji);
+                        }
+                        diag += jval * ((ui ? 0.5 : -0.5) * (uj ? 0.5 : -0.5) - 0.25);
                         if (ui != uj) {
                             emit(a, u ^ (1ULL << i) ^ (1ULL << j), d ^ (1ULL << i) ^ (1ULL << j),
-                                 p.J * 0.5 * (-fsign(u, i, j) * fsign(d, i, j)));
+                                 jval * 0.5 * (-fsign(u, i, j) * fsign(d, i, j)));
                         }
                     }
                 }
@@ -560,10 +589,17 @@ struct Sector {
                     int ui = int((u >> i) & 1ULL), di = int((d >> i) & 1ULL);
                     int uj = int((u >> j) & 1ULL), dj = int((d >> j) & 1ULL);
                     if (ui + di == 1 && uj + dj == 1) {
-                        diag += p.Jp * ((ui ? 0.5 : -0.5) * (uj ? 0.5 : -0.5) - 0.25);
+                        double jval = p.Jp;
+                        if (use_ex) {
+                            int aij = int(L.A_nn[i][j]);
+                            double Dij = p.U + p.V * (N_nn[j] - N_nn[i] - aij);
+                            double Dji = p.U + p.V * (N_nn[i] - N_nn[j] - aij);
+                            jval = 2.0 * p.tp * p.tp * (1.0 / Dij + 1.0 / Dji);
+                        }
+                        diag += jval * ((ui ? 0.5 : -0.5) * (uj ? 0.5 : -0.5) - 0.25);
                         if (ui != uj) {
                             emit(a, u ^ (1ULL << i) ^ (1ULL << j), d ^ (1ULL << i) ^ (1ULL << j),
-                                 p.Jp * 0.5 * (-fsign(u, i, j) * fsign(d, i, j)));
+                                 jval * 0.5 * (-fsign(u, i, j) * fsign(d, i, j)));
                         }
                     }
                 }
@@ -595,7 +631,9 @@ struct Sector {
                         if (!((occ >> i) & 1ULL)) continue;
                         double tij = (bi.type == 0) ? p.t : p.tp;
                         if (tij == 0.0) continue;
-                        double invDij = (bi.type == 0) ? inv_UV : inv_U;
+                        double invDij = use_ex
+                            ? 1.0 / (p.U + p.V * (N_nn[j] - N_nn[i] - int(L.A_nn[i][j])))
+                            : ((bi.type == 0) ? inv_UV : inv_U);
                         int ui = int((u >> i) & 1ULL), di = int((d >> i) & 1ULL);
                         if (!((ui && dj) || (di && uj))) continue;
                         for (const auto& bm : nj) {
@@ -603,7 +641,9 @@ struct Sector {
                             if (m == i || ((occ >> m) & 1ULL)) continue;
                             double tjm = (bm.type == 0) ? p.t : p.tp;
                             if (tjm == 0.0) continue;
-                            double invDjm = (bm.type == 0) ? inv_UV : inv_U;
+                            double invDjm = use_ex
+                                ? 1.0 / (p.U + p.V * (N_nn[j] - N_nn[m] - int(L.A_nn[i][j]) + int(L.A_nn[i][m])))
+                                : ((bm.type == 0) ? inv_UV : inv_U);
                             double coef = -0.5 * tij * tjm * (invDij + invDjm);
                             if (ui && dj) {
                                 uint64_t u1 = (u ^ (1ULL << i)) | (1ULL << j);
@@ -650,6 +690,7 @@ struct Sector {
         const bool do_J  = !p.is_hubbard && (do_all || (p.component == 5));
         const bool do_Jp = !p.is_hubbard && p.include_Jp && (do_all || (p.component == 6));
         const bool do_t3 = !p.is_hubbard && p.include_t3 && (do_all || (p.component == 7));
+        const bool use_ex = p.exact_sw2 && !p.is_hubbard && (p.V != 0.0);
         const double inv_UV = (p.U - p.V != 0.0) ? 1.0 / (p.U - p.V) : 0.0;
         const double inv_U  = (p.U != 0.0) ? 1.0 / p.U : 0.0;
         const auto& kp = L.k_phase[kidx];
@@ -660,9 +701,6 @@ struct Sector {
             int b = -1, s_r = 1, r_idx = 0;
             if (!find_rep(nu, nd, b, s_r, r_idx)) return;
             double ratio = sqrt_norm[b] / sqrt_norm[a];
-            // Wait: double-check transpose/conj: <b|H|a> gets amp * s_r * conj(kp[r])? Or kp[r]?
-            // Earlier we proved: <phi_b | b'> = sqrt(|stab(b)|/nt) * s_t * e^{-ik.rt} where T_t|b'>=s_t|b>.
-            // And T_t|b'> = s_t|b> is exactly what find_rep computes! So phase = kp[r_idx]!
             vout[b] += (amp * ratio * static_cast<double>(s_r)) * kp[r_idx] * va;
         };
 
@@ -671,6 +709,16 @@ struct Sector {
             if (va == cd(0.0, 0.0)) continue;
             uint64_t u = 0, d = 0;
             unpack(reps[a], u, d);
+            int N_nn[24];
+            if (use_ex && (do_J || do_Jp || do_t3)) {
+                for (int r = 0; r < ns; ++r) N_nn[r] = 0;
+                for (auto [i, j] : L.nn_bonds) {
+                    int ni = int((u >> i) & 1ULL) + int((d >> i) & 1ULL);
+                    int nj = int((u >> j) & 1ULL) + int((d >> j) & 1ULL);
+                    N_nn[i] += nj;
+                    N_nn[j] += ni;
+                }
+            }
             double diag = 0.0;
 
             if (do_U && p.U != 0.0) {
@@ -683,35 +731,49 @@ struct Sector {
                     diag += p.V * ni * nj;
                 }
             }
-            if (do_J && p.J != 0.0) {
+            if (do_J && (use_ex ? (p.t != 0.0) : (p.J != 0.0))) {
                 for (auto [i, j] : L.nn_bonds) {
                     int ui = int((u >> i) & 1ULL), di = int((d >> i) & 1ULL);
                     int uj = int((u >> j) & 1ULL), dj = int((d >> j) & 1ULL);
                     if (ui + di == 1 && uj + dj == 1) {
+                        double jval = p.J;
+                        if (use_ex) {
+                            int aij = int(L.A_nn[i][j]);
+                            double Dij = p.U + p.V * (N_nn[j] - N_nn[i] - aij);
+                            double Dji = p.U + p.V * (N_nn[i] - N_nn[j] - aij);
+                            jval = 2.0 * p.t * p.t * (1.0 / Dij + 1.0 / Dji);
+                        }
                         double szi = ui ? 0.5 : -0.5;
                         double szj = uj ? 0.5 : -0.5;
-                        diag += p.J * (szi * szj - 0.25);
+                        diag += jval * (szi * szj - 0.25);
                         if (ui != uj) {
                             uint64_t nu = u ^ (1ULL << i) ^ (1ULL << j);
                             uint64_t nd = d ^ (1ULL << i) ^ (1ULL << j);
-                            double amp = p.J * 0.5 * (-fsign(u, i, j) * fsign(d, i, j));
+                            double amp = jval * 0.5 * (-fsign(u, i, j) * fsign(d, i, j));
                             emit(a, nu, nd, amp, va);
                         }
                     }
                 }
             }
-            if (do_Jp && p.Jp != 0.0) {
+            if (do_Jp && (use_ex ? (p.tp != 0.0) : (p.Jp != 0.0))) {
                 for (auto [i, j] : L.nnn_bonds) {
                     int ui = int((u >> i) & 1ULL), di = int((d >> i) & 1ULL);
                     int uj = int((u >> j) & 1ULL), dj = int((d >> j) & 1ULL);
                     if (ui + di == 1 && uj + dj == 1) {
+                        double jval = p.Jp;
+                        if (use_ex) {
+                            int aij = int(L.A_nn[i][j]);
+                            double Dij = p.U + p.V * (N_nn[j] - N_nn[i] - aij);
+                            double Dji = p.U + p.V * (N_nn[i] - N_nn[j] - aij);
+                            jval = 2.0 * p.tp * p.tp * (1.0 / Dij + 1.0 / Dji);
+                        }
                         double szi = ui ? 0.5 : -0.5;
                         double szj = uj ? 0.5 : -0.5;
-                        diag += p.Jp * (szi * szj - 0.25);
+                        diag += jval * (szi * szj - 0.25);
                         if (ui != uj) {
                             uint64_t nu = u ^ (1ULL << i) ^ (1ULL << j);
                             uint64_t nd = d ^ (1ULL << i) ^ (1ULL << j);
-                            double amp = p.Jp * 0.5 * (-fsign(u, i, j) * fsign(d, i, j));
+                            double amp = jval * 0.5 * (-fsign(u, i, j) * fsign(d, i, j));
                             emit(a, nu, nd, amp, va);
                         }
                     }
@@ -740,7 +802,7 @@ struct Sector {
                 }
             }
 
-            // Exact Van Vleck 3-site correlated hopping (j -> m, i -> j)
+            // Exact Van Vleck 3-site correlated hopping (i -> j -> m, m != i)
             if (do_t3) {
                 uint64_t occ = u | d;
                 for (int j = 0; j < ns; ++j) {
@@ -752,8 +814,10 @@ struct Sector {
                         int i = bi.to;
                         if (!((occ >> i) & 1ULL)) continue;
                         double tij = (bi.type == 0) ? p.t : p.tp;
-                        double invDij = (bi.type == 0) ? inv_UV : inv_U;
                         if (tij == 0.0) continue;
+                        double invDij = use_ex
+                            ? 1.0 / (p.U + p.V * (N_nn[j] - N_nn[i] - int(L.A_nn[i][j])))
+                            : ((bi.type == 0) ? inv_UV : inv_U);
                         int ui = int((u >> i) & 1ULL);
                         int di = int((d >> i) & 1ULL);
                         if (!((ui && dj) || (di && uj))) continue;
@@ -762,7 +826,9 @@ struct Sector {
                             if (m == i || ((occ >> m) & 1ULL)) continue;
                             double tjm = (bm.type == 0) ? p.t : p.tp;
                             if (tjm == 0.0) continue;
-                            double invDjm = (bm.type == 0) ? inv_UV : inv_U;
+                            double invDjm = use_ex
+                                ? 1.0 / (p.U + p.V * (N_nn[j] - N_nn[m] - int(L.A_nn[i][j]) + int(L.A_nn[i][m])))
+                                : ((bm.type == 0) ? inv_UV : inv_U);
                             double coef = -0.5 * tij * tjm * (invDij + invDjm);
                             if (ui && dj) {
                                 uint64_t u1 = (u ^ (1ULL << i)) | (1ULL << j);
@@ -928,7 +994,7 @@ struct LanczosResult {
     double e0 = 0.0, r0 = 0.0;
     bool has_e1 = false;
     double e1 = 0.0, r1 = 0.0;
-    double kt_lower = 0.0; // certified Kato-Temple lower bound
+    double kt_lower = 0.0; // heuristic Kato-Temple-form estimate (NOT a certified lower bound on E0)
     double kt_width = 0.0;
     int steps = 0;
     std::vector<cd> psi0;
@@ -1064,14 +1130,18 @@ LanczosResult run_lanczos(const Sector& sec, const Params& p, const std::string&
             break;
         }
     }
-    // Certified Kato-Temple lower bound: E0 >= e0 - r0^2 / (gamma1 - e0)
-    // where gamma1 = e1 - r1 (Weyl lower bound on first distinct eigenvalue > e0)
+    // Heuristic Kato-Temple-form error estimate: e0 - r0^2 / (gamma1 - e0)
+    // with Lanczos gap estimate gamma1 = e1 - r1. NOTE: a residual bound r1 alone
+    // guarantees only dist(e1, spec(H)) <= r1 (NOT lambda_1 >= e1 - r1), and r0
+    // alone does not rule out an un-sampled lower eigenstate. Thus kt_lower /
+    // kt_width are reported strictly as heuristic accuracy estimates, not
+    // certified eigenvalue enclosures.
     if (res.has_e1 && (res.e1 - res.r1) > res.e0 + 1e-9) {
-        double gap_lb = (res.e1 - res.r1) - res.e0;
-        res.kt_width = (res.r0 * res.r0) / gap_lb;
+        double gap_est = (res.e1 - res.r1) - res.e0;
+        res.kt_width = (res.r0 * res.r0) / gap_est;
         res.kt_lower = res.e0 - res.kt_width;
     } else {
-        // Fallback: Weyl bound e0 - r0
+        // Fallback residual scale r0 (still a heuristic gap-free scale, not a certified E0 lower bound)
         res.kt_width = res.r0;
         res.kt_lower = res.e0 - res.r0;
     }
@@ -1436,7 +1506,7 @@ int main(int argc, char** argv) {
 
         Params pt; pt.is_hubbard = false; pt.t = 1.0; pt.tp = -0.2; pt.U = 8.0; pt.V = -1.25;
         pt.J = 4.0 / (pt.U - pt.V); pt.Jp = 4.0 * pt.tp * pt.tp / pt.U;
-        pt.include_t3 = true; pt.include_Jp = true;
+        pt.include_t3 = true; pt.include_Jp = true; pt.exact_sw2 = true;
         Sector s10t; s10t.build(L10, 4, 4, true, 1);
         double h10t = verify_hermitian(s10t, pt);
 
@@ -1449,9 +1519,21 @@ int main(int argc, char** argv) {
         Sector s2t; s2t.build(L2, 1, 1, true, 0);
         double h2t = verify_hermitian(s2t, pt);
 
-        std::cout << "Hermiticity max_err: 2x2h=" << h2h << " 2x2t=" << h2t
-                  << " sqrt10h=" << h10h << " sqrt10t=" << h10t << " 4x4t=" << h16t << "\n";
-        if (std::max({h2h, h2t, h10h, h10t, h16t}) > 1e-13) return 1;
+        Sector s2t3; s2t3.build(L2, 2, 1, true, 0);
+        double h2t3 = verify_hermitian(s2t3, pt);
+
+        // Also check CSR matvec matches direct matvec identically under exact_sw2!
+        auto csr10 = s10t.build_csr(pt);
+        std::vector<cd> vt = make_seed(s10t, "all", 0xabc123ULL), y1, y2;
+        s10t.matvec(vt, y1, pt);
+        csr10.matvec(vt, y2);
+        double csr_err = 0.0;
+        for (size_t i = 0; i < vt.size(); ++i) csr_err = std::max(csr_err, std::abs(y1[i] - y2[i]));
+
+        std::cout << "Hermiticity max_err: 2x2h=" << h2h << " 2x2t=" << h2t << " 2x2t3=" << h2t3
+                  << " sqrt10h=" << h10h << " sqrt10t=" << h10t << " 4x4t=" << h16t
+                  << " csr_err=" << csr_err << "\n";
+        if (std::max({h2h, h2t, h2t3, h10h, h10t, h16t, csr_err}) > 1e-13) return 1;
 
         // Verify 2x2 exact binding energy (matches T2!)
         auto gs2 = [&](int nu, int nd, const Params& pr) {
@@ -1472,9 +1554,9 @@ int main(int argc, char** argv) {
         auto L2 = Lattice::make_open_2x2();
         auto L8 = Lattice::make_torus("sqrt8", 2, 2, 2, -2);
         ofs << std::setprecision(16) << "{\n";
-        auto run_2x2 = [&](const char* label, bool is_hub, double tp, double U, double V, bool t3) {
+        auto run_2x2 = [&](const char* label, bool is_hub, double tp, double U, double V, bool t3, bool ex_sw2) {
             Params p; p.is_hubbard = is_hub; p.t = 1.0; p.tp = tp; p.U = U; p.V = V;
-            p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = t3; p.include_Jp = t3;
+            p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = t3; p.include_Jp = t3; p.exact_sw2 = ex_sw2;
             Sector s4, s3, s2;
             s4.build(L2, 2, 2, !is_hub, 0);
             s3.build(L2, 2, 1, !is_hub, 0);
@@ -1487,10 +1569,11 @@ int main(int argc, char** argv) {
                 << ", \"E2\": " << r2.e0 << ", \"Delta_p\": " << dp
                 << ", \"r_max\": " << std::max({r4.r0, r3.r0, r2.r0}) << "},\n";
         };
-        run_2x2("hub_U8_tp0_V0", true, 0.0, 8.0, 0.0, false);
-        run_2x2("hub_U8_tpm0p2_Vm1p25", true, -0.2, 8.0, -1.25, false);
-        run_2x2("tjt3_U8_tpm0p2_Vm1p25", false, -0.2, 8.0, -1.25, true);
-        run_2x2("tj_U8_tpm0p2_Vm1p25", false, -0.2, 8.0, -1.25, false);
+        run_2x2("hub_U8_tp0_V0", true, 0.0, 8.0, 0.0, false, false);
+        run_2x2("hub_U8_tpm0p2_Vm1p25", true, -0.2, 8.0, -1.25, false, false);
+        run_2x2("tjt3_U8_tpm0p2_Vm1p25", false, -0.2, 8.0, -1.25, true, true);
+        run_2x2("tjt3_const_U8_tpm0p2_Vm1p25", false, -0.2, 8.0, -1.25, true, false);
+        run_2x2("tj_U8_tpm0p2_Vm1p25", false, -0.2, 8.0, -1.25, false, false);
         // Also sqrt(8) Hubbard U=8, tp=-0.2, V=-1.25 at K=0
         Params p8; p8.is_hubbard = true; p8.t = 1.0; p8.tp = -0.2; p8.U = 8.0; p8.V = -1.25;
         Sector s8_0, s8_1, s8_2;
@@ -1611,13 +1694,13 @@ int main(int argc, char** argv) {
                 double dp = 2.0 * g1.e0 - g0.e0 - g2.e0;
 
                 Params pt3; pt3.is_hubbard = false; pt3.t = 1.0; pt3.tp = tp; pt3.U = U; pt3.V = V;
-                pt3.J = 4.0 / (U - V); pt3.Jp = 4.0 * tp * tp / U; pt3.include_t3 = true; pt3.include_Jp = true;
+                pt3.J = 4.0 / (U - V); pt3.Jp = 4.0 * tp * tp / U; pt3.include_t3 = true; pt3.include_Jp = true; pt3.exact_sw2 = true;
                 auto t3_0 = find_gs_all_k(L10, 5, 5, true, pt3, {0, L10.find_k(PI, PI)}, 90);
                 auto t3_1 = find_gs_all_k(L10, 5, 4, true, pt3, k10_ineq, 90);
                 auto t3_2 = find_gs_all_k(L10, 4, 4, true, pt3, k10_ineq, 90);
                 double dp_t3 = 2.0 * t3_1.e0 - t3_0.e0 - t3_2.e0;
 
-                Params ptj = pt3; ptj.include_t3 = false; ptj.include_Jp = false;
+                Params ptj = pt3; ptj.include_t3 = false; ptj.include_Jp = false; ptj.exact_sw2 = false;
                 auto tj_0 = find_gs_all_k(L10, 5, 5, true, ptj, {0, L10.find_k(PI, PI)}, 90);
                 auto tj_1 = find_gs_all_k(L10, 5, 4, true, ptj, k10_ineq, 90);
                 auto tj_2 = find_gs_all_k(L10, 4, 4, true, ptj, k10_ineq, 90);
@@ -1661,7 +1744,7 @@ int main(int argc, char** argv) {
                 auto [use_t3, tp, V] = pts16[idx];
                 double U = 8.0;
                 Params p; p.is_hubbard = false; p.t = 1.0; p.tp = tp; p.U = U; p.V = V;
-                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3;
+                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3; p.exact_sw2 = use_t3;
                 auto g0 = find_gs_all_k(L16, 8, 8, true, p, {0, k_pipi}, 110);
                 auto g1 = find_gs_all_k(L16, 8, 7, true, p, k16_ineq, 110);
                 auto g2 = find_gs_all_k(L16, 7, 7, true, p, k16_ineq, 120);
@@ -1725,7 +1808,7 @@ int main(int argc, char** argv) {
                 auto [use_t3, tp, V] = pts18[idx];
                 double U = 8.0;
                 Params p; p.is_hubbard = false; p.t = 1.0; p.tp = tp; p.U = U; p.V = V;
-                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3;
+                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3; p.exact_sw2 = use_t3;
                 auto g0 = find_gs_all_k(L18, 9, 9, true, p, {0, k18_pipi}, 90);
                 auto g1 = find_gs_all_k(L18, 9, 8, true, p, k18_ineq, 90);
                 auto g2 = find_gs_all_k(L18, 8, 8, true, p, k18_ineq, 100);
@@ -1753,6 +1836,65 @@ int main(int argc, char** argv) {
             ofs << "  ]\n}\n";
             return 0;
         }
+    }
+
+    if (mode == "t3_10_sw2_only") {
+        // Fast exact occupation-dependent SW2 rerun for all 36 sqrt(10) points (t-J subspace only).
+        std::ofstream ofs(out_path.empty() ? "results_t3_10_sw2.json" : out_path);
+        ofs << std::setprecision(14) << "{\n  \"mode\": \"t3_10_sw2_only\",\n  \"rows\": [\n";
+        auto L10 = Lattice::make_torus("sqrt10", 3, 1, -1, 3);
+        std::vector<int> k10_ineq;
+        std::vector<std::pair<double, double>> s10;
+        for (int ki = 0; ki < L10.ns; ++ki) {
+            auto [kx, ky] = L10.kvecs[ki];
+            bool dup = false;
+            for (int rot = 0; rot < 4; ++rot) {
+                double rx = kx, ry = ky;
+                for (int r = 0; r < rot; ++r) { double tmp = rx; rx = -ry; ry = tmp; }
+                auto wk = [](double k){ while (k > PI+1e-9) k -= 2*PI; while (k <= -PI+1e-9) k += 2*PI; return k; };
+                rx = wk(rx); ry = wk(ry);
+                for (auto [ox, oy] : s10) if (std::abs(wk(rx-ox))<1e-7 && std::abs(wk(ry-oy))<1e-7) dup = true;
+            }
+            if (!dup) { s10.push_back({kx, ky}); k10_ineq.push_back(ki); }
+        }
+        int k_pi = L10.find_k(PI, PI);
+        std::vector<Sector> t0(2), t1(k10_ineq.size()), t2(k10_ineq.size());
+        t0[0].build(L10, 5, 5, true, 0); t0[1].build(L10, 5, 5, true, k_pi);
+        for (size_t i = 0; i < k10_ineq.size(); ++i) {
+            t1[i].build(L10, 5, 4, true, k10_ineq[i]);
+            t2[i].build(L10, 4, 4, true, k10_ineq[i]);
+        }
+        auto best_cached = [](const std::vector<Sector>& secs, const Params& p, int msteps) {
+            double e0 = 1e300; LanczosResult blr;
+            for (size_t i = 0; i < secs.size(); ++i) {
+                auto lr = run_lanczos(secs[i], p, "all", msteps, 1e-12, 0x123456789abcdef1ULL + secs[i].kidx * 97);
+                if (lr.e0 < e0 - 1e-12 || (std::abs(lr.e0 - e0) <= 1e-12 && secs[i].kidx == 0)) {
+                    e0 = lr.e0; blr = std::move(lr);
+                }
+            }
+            return blr;
+        };
+        std::vector<std::tuple<double, double, double>> pts;
+        for (double U : {8.0, 12.0})
+            for (double tp : {-0.2, 0.0, 0.2})
+                for (double V : {-1.5, -1.25, -1.0, -0.5, 0.0, 0.5})
+                    pts.push_back({U, tp, V});
+        for (size_t idx = 0; idx < pts.size(); ++idx) {
+            auto [U, tp, V] = pts[idx];
+            Params pt3; pt3.is_hubbard = false; pt3.t = 1.0; pt3.tp = tp; pt3.U = U; pt3.V = V;
+            pt3.J = 4.0 / (U - V); pt3.Jp = 4.0 * tp * tp / U; pt3.include_t3 = true; pt3.include_Jp = true; pt3.exact_sw2 = true;
+            auto t3_0 = best_cached(t0, pt3, 180);
+            auto t3_1 = best_cached(t1, pt3, 180);
+            auto t3_2 = best_cached(t2, pt3, 180);
+            double dp_t3 = 2.0 * t3_1.e0 - t3_0.e0 - t3_2.e0;
+            double rmax = std::max({t3_0.r0, t3_1.r0, t3_2.r0});
+            std::cerr << "SW2 sqrt10 U=" << U << " tp=" << tp << " V=" << V << " dp_t3=" << dp_t3 << " rmax=" << rmax << "\n";
+            ofs << "    {\"U\": " << U << ", \"tp\": " << tp << ", \"V\": " << V
+                << ", \"Delta_p_tjt3\": " << dp_t3 << ", \"r_max\": " << rmax << "}"
+                << (idx + 1 < pts.size() ? "," : "") << "\n";
+        }
+        ofs << "  ]\n}\n";
+        return 0;
     }
 
     if (mode == "t3_10_u12" || mode == "t3_16_tp" || mode == "t3_18_tp") {
@@ -1838,13 +1980,13 @@ int main(int argc, char** argv) {
                 double dp = 2.0 * g1.e0 - g0.e0 - g2.e0;
 
                 Params pt3; pt3.is_hubbard = false; pt3.t = 1.0; pt3.tp = tp; pt3.U = U; pt3.V = V;
-                pt3.J = 4.0 / (U - V); pt3.Jp = 4.0 * tp * tp / U; pt3.include_t3 = true; pt3.include_Jp = true;
+                pt3.J = 4.0 / (U - V); pt3.Jp = 4.0 * tp * tp / U; pt3.include_t3 = true; pt3.include_Jp = true; pt3.exact_sw2 = true;
                 auto [a0, t3_0] = best_cached(t0, pt3, 180); (void)a0;
                 auto [a1, t3_1] = best_cached(t1, pt3, 180); (void)a1;
                 auto [a2, t3_2] = best_cached(t2, pt3, 180); (void)a2;
                 double dp_t3 = 2.0 * t3_1.e0 - t3_0.e0 - t3_2.e0;
 
-                Params ptj = pt3; ptj.include_t3 = false; ptj.include_Jp = false;
+                Params ptj = pt3; ptj.include_t3 = false; ptj.include_Jp = false; ptj.exact_sw2 = false;
                 auto [b0, tj_0] = best_cached(t0, ptj, 180); (void)b0;
                 auto [b1, tj_1] = best_cached(t1, ptj, 180); (void)b1;
                 auto [b2, tj_2] = best_cached(t2, ptj, 180); (void)b2;
@@ -1920,7 +2062,7 @@ int main(int argc, char** argv) {
                 auto [use_t3, V] = pts[idx];
                 double U = 8.0, tp = arg_tp;
                 Params p; p.is_hubbard = false; p.t = 1.0; p.tp = tp; p.U = U; p.V = V;
-                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3;
+                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3; p.exact_sw2 = use_t3;
                 auto [i0, g0] = best_c(s0, p, 100);
                 auto [i1, g1] = best_c(s1, p, 105);
                 // Build K=0 2-hole CSR ONCE and reuse for all 5 runs (all, A1, B1, B2, E)!
@@ -2006,7 +2148,7 @@ int main(int argc, char** argv) {
                 auto [use_t3, V] = pts[idx];
                 double U = 8.0, tp = arg_tp;
                 Params p; p.is_hubbard = false; p.t = 1.0; p.tp = tp; p.U = U; p.V = V;
-                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3;
+                p.J = 4.0 / (U - V); p.Jp = 4.0 * tp * tp / U; p.include_t3 = use_t3; p.include_Jp = use_t3; p.exact_sw2 = use_t3;
                 double e0 = 1e300; LanczosResult g0;
                 for (size_t i = 0; i < s0.size(); ++i) {
                     auto lr = run_lanczos(s0[i], p, "all", 90, 1e-11, 0x1111111ULL + i * 7);

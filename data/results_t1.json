@@ -7,25 +7,43 @@
     "triangle_3site_N2_all_terms_zero_diff": true,
     "plaquette_4site_N2_all_terms_zero_diff": true,
     "plaquette_4site_N3_V0_all_terms_zero_diff": true,
+    "plaquette_4site_N3_exact_sw2_all_V_zero_diff": true,
     "plaquette_4site_N4_all_terms_zero_diff": true,
     "cross_5site_N2_all_terms_zero_diff": true,
+    "cross_5site_N4_exact_sw2_all_V_zero_diff": true,
     "effective_parameters": {
       "J_NN": "4*t**2/(U - V)",
+      "J_NN_adj_1hole": "4*t**2*(U - V)/(U*(U - 2*V))",
       "J_NNN": "4*tp**2/U",
-      "t3_NN_NN": "-t**2/(U - V)",
-      "t3_NNN_NNN": "-tp**2/U",
-      "t3_mixed_NN_NNN": "-t*tp*(1/(U - V) + 1/U)/2",
+      "t3_NN_NN_1hole": "-t**2/(U - 2*V)",
+      "t3_NN_NN_dilute_N2": "-t**2/(U - V)",
+      "t3_NNN_NNN_1hole": "-tp**2/U",
+      "t3_mixed_tri_1hole": "-t*tp/U",
+      "t3_mixed_nontri_1hole": "-t*tp/(U - V)",
+      "t3_mixed_dilute_N2_triangle": "-t*tp*(1/(U - V) + 1/U)/2",
+      "exact_occ_dep_denominators": "Delta_{ij} = U + V*(N_j - N_i - A_{ij}), Delta_{jm} = U + V*(N_j - N_m - A_{ij} + A_{im})",
       "direct_two_hole_V_shift": "V"
     },
     "doped_N3_nonzero_V_neighbor_correction": {
-      "nonzero_matrix_entries_4site_N3": 112,
-      "sample_entry": [
-        0,
-        0,
-        "-2*V**2*t**2/(U*(U - 2*V)*(U - V))"
+      "nonzero_matrix_entries_4site_N3_vs_const_UV": 112,
+      "diag_nonzero_entries": 12,
+      "off_diag_nonzero_entries": 100,
+      "max_off_diag_entry": [
+        4,
+        5,
+        "-2*V*t**2/((U - 2*V)*(U - V))"
       ],
-      "sample_leading_order_V": "0",
-      "explanation": "Away from half-filling, Delta E(j->i) = U - V + V*(nu_i - nu_j) acquires neighbor-occupation shifts O(t^2 V / U^2) when adjacent holes break translational balance around sites i and j."
+      "max_off_diag_leading_order_V": "-2*V*t**2/U**2",
+      "max_off_diag_val_U8_tpm0p2_Vm1p25": 0.02574002574002574,
+      "max_diag_entry": [
+        4,
+        4,
+        "-4*V**2*t**2/(U*(U - 2*V)*(U - V))"
+      ],
+      "max_diag_leading_order_V": "0",
+      "max_diag_val_U8_tpm0p2_Vm1p25": -0.008043758043758044,
+      "exact_sw2_residual_entries": 0,
+      "explanation": "Away from half-filling with V != 0, an NN-NN 3-site hop beside a single hole on a square lattice has virtual-state cost Delta_{ij}=Delta_{jm}=U-2V (not U-V), yielding t3_NN=-t^2/(U-2V). Relative to exact Van Vleck SW2, the constant-denominator (U-V / U) approximation on open 2x2 N=3 leaves 112 nonzero entries: 100 off-diagonal entries that are first order in V (leading -2*V*t^2/U^2, max +0.025740t at U=8, t'=-0.2, V=-1.25) and 12 diagonal exchange entries where O(V) cancels (leading O(t^2 V^2/U^3), max -0.008044t). Using exact occupation-dependent Delta_{ij}, Delta_{jm} reduces all 112 residuals identically to 0."
     }
   },
   "particle_hole_transformation": {
@@ -46,6 +64,7 @@
     "note": "Holds identically on all 16 two-site Fock states including doublons and holons (no projection needed)."
   },
   "cross_5site_bond_pair_energies": {
+    "filling_note": "N=2 dilute two-electron cross (surrounding occupations vanish, so Delta_{ij}=Delta_{jm}=U-V is exact).",
     "J_only": {
       "s_star": "-4*t**2/(U - V)",
       "d_x2y2": "-4*t**2/(U - V)",
@@ -72,49 +91,73 @@
       "V_over_t": 0.5,
       "J_eff_over_t": 0.5333333333333333,
       "J_eff_over_t_arb80": "0.53333333333333333333333333333333",
+      "J_adj_1hole_over_t": 0.5357142857142857,
       "J_rel_change_vs_V0": 0.06666666666666667,
-      "t3_NN_over_t": -0.13333333333333333,
-      "t3_mixed_tp_m0p2_over_t": 0.025833333333333333
+      "t3_NN_1hole_over_t": -0.14285714285714285,
+      "t3_NN_dilute_over_t": -0.13333333333333333,
+      "t3_mixed_tri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_nontri_1hole_tp_m0p2_over_t": 0.02666666666666667,
+      "t3_mixed_dilute_tp_m0p2_over_t": 0.025833333333333333
     },
     {
       "V_over_t": 0.0,
       "J_eff_over_t": 0.5,
       "J_eff_over_t_arb80": "0.50000000000000000000000000000000",
+      "J_adj_1hole_over_t": 0.5,
       "J_rel_change_vs_V0": 0.0,
-      "t3_NN_over_t": -0.125,
-      "t3_mixed_tp_m0p2_over_t": 0.025
+      "t3_NN_1hole_over_t": -0.125,
+      "t3_NN_dilute_over_t": -0.125,
+      "t3_mixed_tri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_nontri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_dilute_tp_m0p2_over_t": 0.025
     },
     {
       "V_over_t": -0.5,
       "J_eff_over_t": 0.47058823529411764,
       "J_eff_over_t_arb80": "0.47058823529411764705882352941176",
+      "J_adj_1hole_over_t": 0.4722222222222222,
       "J_rel_change_vs_V0": -0.058823529411764705,
-      "t3_NN_over_t": -0.11764705882352941,
-      "t3_mixed_tp_m0p2_over_t": 0.02426470588235294
+      "t3_NN_1hole_over_t": -0.1111111111111111,
+      "t3_NN_dilute_over_t": -0.11764705882352941,
+      "t3_mixed_tri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_nontri_1hole_tp_m0p2_over_t": 0.023529411764705882,
+      "t3_mixed_dilute_tp_m0p2_over_t": 0.02426470588235294
     },
     {
       "V_over_t": -1.0,
       "J_eff_over_t": 0.4444444444444444,
       "J_eff_over_t_arb80": "0.44444444444444444444444444444444",
+      "J_adj_1hole_over_t": 0.45,
       "J_rel_change_vs_V0": -0.1111111111111111,
-      "t3_NN_over_t": -0.1111111111111111,
-      "t3_mixed_tp_m0p2_over_t": 0.02361111111111111
+      "t3_NN_1hole_over_t": -0.1,
+      "t3_NN_dilute_over_t": -0.1111111111111111,
+      "t3_mixed_tri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_nontri_1hole_tp_m0p2_over_t": 0.022222222222222223,
+      "t3_mixed_dilute_tp_m0p2_over_t": 0.02361111111111111
     },
     {
       "V_over_t": -1.25,
       "J_eff_over_t": 0.43243243243243246,
       "J_eff_over_t_arb80": "0.43243243243243243243243243243243",
+      "J_adj_1hole_over_t": 0.44047619047619047,
       "J_rel_change_vs_V0": -0.13513513513513514,
-      "t3_NN_over_t": -0.10810810810810811,
-      "t3_mixed_tp_m0p2_over_t": 0.023310810810810812
+      "t3_NN_1hole_over_t": -0.09523809523809523,
+      "t3_NN_dilute_over_t": -0.10810810810810811,
+      "t3_mixed_tri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_nontri_1hole_tp_m0p2_over_t": 0.021621621621621623,
+      "t3_mixed_dilute_tp_m0p2_over_t": 0.023310810810810812
     },
     {
       "V_over_t": -1.5,
       "J_eff_over_t": 0.42105263157894735,
       "J_eff_over_t_arb80": "0.42105263157894736842105263157895",
+      "J_adj_1hole_over_t": 0.4318181818181818,
       "J_rel_change_vs_V0": -0.15789473684210525,
-      "t3_NN_over_t": -0.10526315789473684,
-      "t3_mixed_tp_m0p2_over_t": 0.023026315789473683
+      "t3_NN_1hole_over_t": -0.09090909090909091,
+      "t3_NN_dilute_over_t": -0.10526315789473684,
+      "t3_mixed_tri_1hole_tp_m0p2_over_t": 0.025,
+      "t3_mixed_nontri_1hole_tp_m0p2_over_t": 0.021052631578947368,
+      "t3_mixed_dilute_tp_m0p2_over_t": 0.023026315789473683
     }
   ],
   "crossover_analysis": {
@@ -122,6 +165,8 @@
     "dJ_dminusV": "-4*t**2/(U - V)**2",
     "direct_two_hole_delta_V": "V",
     "J_drop_at_V_m1p25_U8_pct": -13.51351351351351,
+    "J_drop_fixed_UV_8t_pct": 0.0,
+    "protocol_note": "The -13.51% reduction applies when U=8t is held fixed as V becomes attractive. In contrast, arXiv:2501.10287 Methods/SM Sec. 3 adjusts U simultaneously to keep U-V=8t fixed (holding J_NN=0.500000t fixed).",
     "arb80_J0_residual_upper": "0"
   }
 }

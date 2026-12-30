@@ -365,11 +365,11 @@ def main() -> None:
         # e_h_kin >= -c_pol * J (wait: NOT rigorous, clearly labeled as phenomenological SCBA comparison!)
         ps_bounds.append({
             "tp": tpv,
-            "V_PS_abs_rigorous_kin_bound_U8": float(v_pos.str(16, radius=False)),
+            "V_PS_abs_heuristic_est_U8": float(v_pos.str(16, radius=False)),
             "V_PS_abs_arb80": v_pos.str(32, radius=False),
             "arb_residual_upper": res.str(12, radius=False),
         })
-    print("Rigorous kinematic PS bound |V_PS| (U=8, s_afm=-0.334718):", [(r["tp"], round(r["V_PS_abs_rigorous_kin_bound_U8"], 4)) for r in ps_bounds])
+    print("Heuristic bare-band dilute-limit PS estimate |V_PS| (U=8, s_afm=-0.334718):", [(r["tp"], round(r["V_PS_abs_heuristic_est_U8"], 4)) for r in ps_bounds])
 
     # 2. Independent dense/sparse Python-SciPy exact diagonalization of sqrt(8) Hubbard
     #    (cross-checking C++17 ed_cuprate.cpp crosscheck_ed.json!) AND computing exact
@@ -412,14 +412,15 @@ def main() -> None:
         print(f"sqrt8 tp={tp:+.1f} V={V:+.2f}: dp={dp:+.5f}, C_p(d2=0,1,2,4)=({cp2['cp_by_d2']['0']['C_p']:+.4f}, {cp2['cp_by_d2']['1']['C_p']:+.4f}, {cp2['cp_by_d2']['2']['C_p']:+.4f}, {cp2['cp_by_d2']['4']['C_p']:+.4f})")
 
     out = {
-        "theorem": "PC-435 Theorem 5: Exact spin-charge singlet bound, rigorous kinematic phase-separation ceiling, and Wick-subtracted connected d-wave pairing correlator on sqrt(8) Hubbard",
+        "theorem": "PC-435 Theorem 5: Exact spin-charge singlet identity, Gershgorin kinetic floor, heuristic dilute-limit bare-band PS estimate, and Wick-subtracted connected d-wave pairing correlator on sqrt(8) Hubbard",
         "symbolic_bounds": {
-            "singlet_energy_identity_tjv": "e_int = 2*(-J*s_b + V*<n_i*n_j>), s_b = (1/4)*<n_i*n_j> - <S_i.S_j>",
+            "singlet_energy_identity_tjv": "e_int = 2*(-J*s_b + V*<n_i*n_j>), s_b = (1/4)*<n_i*n_j> - <S_i.S_j> (constant-J projected t-t'-J-V)",
             "gram_matrix_ceiling": "lambda_max(Gamma)/(2*N) <= s_b <= min(1 - delta, 1) (no-double-occupancy)",
+            "gershgorin_kinetic_floor": "e_kin >= -delta*(4*|t| + 4*|tp|) (exact row-sum bound on projected P H_kin P)",
             "ps_quadratic_roots": [str(r) for r in ps_sols],
-            "note_rigor": "V_PS_abs_rigorous_kin_bound uses the exact free-hole band bottom -(4t - 4t') and the external Sandvik (1997) 2D Heisenberg NN correlator <S_i.S_j> = -0.334718. It is a conservative kinematic upper bound on stability of an uncorrelated uniform state against macroscopic phase separation; real magnetic polarons have narrower bandwidth (~2J) and therefore phase-separate at strictly smaller |V|.",
+            "note_heuristic": "V_PS_abs_heuristic_est_U8 is a HEURISTIC dilute-limit bare-band estimate (NOT a rigorous bound or ceiling): it equates an isolated-hole estimate -4(t - t') + 4*J*(1/4 - s_AFM) + 4*|V| (using the bare FM-background single-hole band bottom for |t'/t|<=1/2 and holding remaining-bond <S_i.S_j> fixed at external Sandvik 1997 s_AFM = -0.334718) against a bulk-droplet estimate +2*J*(1/4 - s_AFM) + 2*|V| (neglecting surface tension and finite-doping correlations). No operator inequality guarantees that the resulting root bounds true phase separation from above or below; only the root-finding of the heuristic quadratic is certified to 80-dps Arb precision (residual < 4.4e-80).",
         },
-        "ps_rigorous_bounds_U8": ps_bounds,
+        "ps_heuristic_estimates_U8": ps_bounds,
         "sqrt8_hubbard_connected_cp": cp_rows,
         "sqrt8_crosscheck_ref": cross_sqrt8,
     }

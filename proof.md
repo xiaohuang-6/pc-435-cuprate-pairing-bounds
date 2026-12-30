@@ -1,8 +1,8 @@
-# Proof and Certified Numerical Record for PC-435
+# Proof and Verified Numerical Record for PC-435
 
 **Problem:** [PC-435 · Microscopic pairing mechanism of high-temperature cuprate superconductors](https://openrsi.foundation/openrsi-physics/commons/p/PC-000435/)
 
-**Scope statement (partial result):** This document establishes five certified analytical and finite-cluster exact theorems for the 2D extended Hubbard ($t$-$t'$-$U$-$V$) and Schrieffer–Wolff downfolded ($t$-$t'$-$J$-$J'$-$V$-$t_3$) cuprate models, together with a dynamic primary-source audit of 2025–2026 literature. It does **not** solve the thermodynamic-limit pairing mechanism, establish macroscopic $d$-wave ODLRO, or predict $T_c$ in real doped copper oxides. All finite-cluster results are strictly scoped to their stated lattices, fillings, and model Hamiltonians; prior kinematic obstruction submission `#1893` (and review `#1904`) is cited and has zero overlap with this work.
+**Scope statement (partial result):** This document establishes five analytical and finite-cluster results for the 2D extended Hubbard ($t$-$t'$-$U$-$V$) and Schrieffer–Wolff downfolded ($t$-$t'$-$J$-$J'$-$V$-$t_3$) cuprate models (with exact occupation-dependent 2nd-order denominators for nonzero $V$), together with a dynamic primary-source audit of 2025–2026 literature. It does **not** solve the thermodynamic-limit pairing mechanism, establish macroscopic $d$-wave ODLRO, or predict $T_c$ in real doped copper oxides. All finite-cluster results are strictly scoped to their stated lattices, fillings, and model Hamiltonians; prior kinematic obstruction submission `#1893` (and review `#1904`) is cited and has zero overlap with this work.
 
 ---
 
@@ -12,7 +12,7 @@ On a 2D square lattice (open $2\times 2$ or periodic torus $\mathbb{Z}^2 / (\mat
 
 $$H_{t\text{-}t'\text{-}U\text{-}V} = -t \sum_{\langle i,j\rangle,\sigma}(c_{i\sigma}^\dagger c_{j\sigma} + \mathrm{h.c.}) - t' \sum_{\langle\langle i,j\rangle\rangle,\sigma}(c_{i\sigma}^\dagger c_{j\sigma} + \mathrm{h.c.}) + U \sum_i n_{i\uparrow} n_{i\downarrow} + V \sum_{\langle i,j\rangle} n_i n_j.$$
 
-We work in units $t = 1$ throughout. Negative $V < 0$ is an attractive NN density–density interaction (as fitted in the cuprate ladder RIXS+DMRG study `arXiv:2501.10287`, $V \approx -1.0t$ to $-1.25t$ at $U = 8t$). The two-hole pair binding energy is
+We work in units $t = 1$ throughout. Negative $V < 0$ is an attractive NN density–density interaction (as fitted in the doped cuprate ladder RIXS+DMRG study `arXiv:2501.10287`, $V \approx -1.0t$ to $-1.25t$ while adjusting $U$ to keep $U - V = 8t$ fixed; here we perform fixed-$U = 8t$ sweeps so the effect of $V$ on virtual-state denominators is tracked explicitly). The two-hole pair binding energy is
 
 $$\Delta_p = 2 E_0(N_0 - 1) - E_0(N_0) - E_0(N_0 - 2),$$
 
@@ -30,36 +30,46 @@ so $\Delta_{\mathrm{PS}}^{(4)} > 0$ signals a droplet / phase-separation instabi
 
 ### 1.1 Exact Löwdin / Van Vleck Downfolding
 
-Projecting $H_{t\text{-}t'\text{-}U\text{-}V}$ onto the no-double-occupancy subspace $P$ ($\prod_i (1 - n_{i\uparrow}n_{i\downarrow})$) via $H_{\mathrm{eff}} = P H P + \frac{1}{2} P T Q \left[(E_P - H_{QQ})^{-1} + \mathrm{h.c.}\right] Q T P$ yields:
+Projecting $H_{t\text{-}t'\text{-}U\text{-}V}$ onto the no-double-occupancy subspace $P$ ($\prod_i (1 - n_{i\uparrow}n_{i\downarrow})$) via $H_{\mathrm{eff}} = P H P + \frac{1}{2} P T Q \left[(E_P - H_{QQ})^{-1} + \mathrm{h.c.}\right] Q T P$ yields exact **occupation-dependent** virtual-state energy denominators. For any configuration $|a\rangle \in P$ with NN neighbor-occupation sum $N_r = \sum_{s \in \mathcal{N}_{\mathrm{NN}}(r)} n_s$ and NN bond multiplicity $A_{rs} \in \{0,1\}$ (no self-loops):
 
-- **NN superexchange:** $J_{\mathrm{NN}}(U, V) = \dfrac{4t^2}{U - V}$, with bond term $J_{\mathrm{NN}}(\mathbf{S}_i\cdot\mathbf{S}_j - \frac{1}{4} n_i n_j)$.
-- **NNN diagonal superexchange:** $J_{\mathrm{NNN}}(U) = \dfrac{4t'^2}{U}$ (unchanged by NN $V$, because a diagonal doublon–holon pair sits at distance $\sqrt{2}$).
-- **Exact 3-site correlated hopping:** for every ordered triple $(m, j, i)$ with $m \ne i$ and $n_i = n_j = 1, n_m = 0$, coefficient $-\frac{1}{2} t_{ij} t_{jm} \left(\Delta_{ij}^{-1} + \Delta_{jm}^{-1}\right)$ with $\Delta_{\mathrm{NN}} = U - V$ and $\Delta_{\mathrm{NNN}} = U$:
-  - NN–NN: $t_3 = -\dfrac{t^2}{U - V}$,
-  - NNN–NNN: $t_3'' = -\dfrac{t'^2}{U}$,
-  - Mixed NN–NNN: $t_3' = -\dfrac{tt'}{2}\left(\dfrac{1}{U - V} + \dfrac{1}{U}\right)$.
+$$\Delta_{ij} = E_Q - E_a = U + V(N_j - N_i - A_{ij}), \qquad \Delta_{jm} = E_Q - E_b = U + V(N_j - N_m - A_{ij} + A_{im}),$$
+
+where $|Q\rangle$ has a doublon on $j$ created by $i \to j$ ($n_i = n_j = 1$) and $|b\rangle$ is obtained by $j \to m$ ($n_m = 0$). (For $m = i$ exchange, the reverse hop $j \to i \to j$ has $\Delta_{ji} = U + V(N_i - N_j - A_{ij})$.) Thus:
+
+- **Exact 2-site exchange ($m = i$):** bond coupling $J_{ij}(a) = 2 t_{ij}^2 \left(\Delta_{ij}^{-1} + \Delta_{ji}^{-1}\right)$ multiplying $\mathbf{S}_i \cdot \mathbf{S}_j - \frac{1}{4} n_i n_j$:
+  - Away from adjacent holes ($N_i = N_j$): $J_{\mathrm{NN}}(U, V) = \dfrac{4t^2}{U - V}$ and $J_{\mathrm{NNN}}(U) = \dfrac{4t'^2}{U}$ (unchanged by NN $V$).
+  - On an NN bond with one site adjacent to a single hole on a coordination-$z$ square lattice ($N_i = z, N_j = z-1$): $\Delta_{ij} = U - 2V, \Delta_{ji} = U$, giving $J_{\mathrm{NN}}^{\mathrm{adj}} = 2t^2\!\left(\frac{1}{U} + \frac{1}{U-2V}\right) = \dfrac{4t^2(U-V)}{U(U-2V)}$, which differs from $\frac{4t^2}{U-V}$ by $+\dfrac{4t^2 V^2}{U(U-2V)(U-V)} = \mathcal{O}(t^2 V^2 / U^3)$.
+- **Exact 3-site correlated hopping ($m \ne i$):** for every ordered triple $(m, j, i)$ with $n_i = n_j = 1, n_m = 0$, coefficient $-\frac{1}{2} t_{ij} t_{jm} \left(\Delta_{ij}^{-1} + \Delta_{jm}^{-1}\right)$:
+  - **NN–NN beside a single hole** on a coordination-$z$ square lattice ($N_i = N_m = z, N_j = z-1, A_{ij} = A_{jm} = 1, A_{im} = 0$): $\Delta_{ij} = \Delta_{jm} = U - 2V$ (NOT $U - V$!), giving **$t_3^{\mathrm{1\text{-}hole}} = -\dfrac{t^2}{U - 2V}$** (independent of $z$). In the dilute two-electron limit ($N = 2$, all other sites empty, $N_i = N_j = N_m = 1$), $\Delta_{ij} = \Delta_{jm} = U - V$, giving $t_3^{\mathrm{dilute}} = -\dfrac{t^2}{U - V}$.
+  - **NNN–NNN beside a single hole** ($A_{ij} = A_{jm} = A_{im} = 0$): $\Delta_{ij} = \Delta_{jm} = U$, giving $t_3'' = -\dfrac{t'^2}{U}$.
+  - **Mixed NN–NNN beside a single hole** at $m$ ($A_{ij} = 1, A_{jm} = 0$): on a right triangle ($A_{im} = 1$), $N_i = z-1, N_j = N_m = z \implies \Delta_{ij} = \Delta_{jm} = U$ and $t_3^{\prime(\triangle)} = -\dfrac{tt'}{U}$; for non-adjacent $(i,m)$ ($A_{im} = 0$), $\Delta_{ij} = \Delta_{jm} = U - V$ and $t_3^{\prime(\mathrm{non}\text{-}\triangle)} = -\dfrac{tt'}{U - V}$. (On the dilute $N = 2$ 3-site triangle, $\Delta_{ij} = U, \Delta_{jm} = U - V$, giving $t_3^{\prime(\mathrm{tri},N=2)} = -\frac{tt'}{2}\!\left(\frac{1}{U - V} + \frac{1}{U}\right)$.)
 - **Exact direct two-hole $V$-shift:** moving two isolated holes on a coordination-$z$ lattice to NN sites changes $\sum_{\langle ij\rangle} n_i n_j$ by $(2z) - (2z-1) = +1$, shifting energy by $\Delta E_V = +V$ (binding gain $-V = |V|$ for $V < 0$).
 
-**Verification:** Exact symbolic matrix differences vanish identically (zero nonzero entries) on:
-1. 3-site triangle ($N=2$, NN+NNN, arbitrary $t, t', U, V$),
-2. open $2\times 2$ plaquette ($N=2$ and $N=4$, arbitrary $t, t', U, V$),
-3. open $2\times 2$ plaquette ($N=3$, $V=0$, arbitrary $t, t', U$),
-4. 5-site cross ($N=2$, arbitrary $t, U, V$).
+**Verification:** Exact symbolic matrix differences vanish identically (**zero nonzero entries**) using the occupation-dependent SW2 Hamiltonian on all **six** test clusters for arbitrary $(t, t', U, V)$:
+1. 3-site triangle ($N=2$, NN+NNN),
+2. open $2\times 2$ plaquette ($N=2$, $N=3$, and $N=4$),
+3. 5-site cross ($N=2$ with NN+NNN, and $N=4$ single-hole NN background directly testing $\Delta = U - 2V$).
 
-**Doped neighbor-occupation denominator shift ($V \ne 0$):** Away from half-filling, $\Delta E(j\to i) = U - V + V(\nu_i - \nu_j)$ depends on the surrounding hole counts $\nu_i = \sum_{a\in\mathcal{N}(i)\setminus\{j\}} n_a$. On the open $2\times 2$ plaquette at $N=3$, exactly `112` matrix entries differ between exact Van Vleck partitioning and constant-denominator $t$-$t'$-$J$-$J'$-$V$-$t_3$, with sample diagonal residual $-\dfrac{2V^2 t^2}{U(U - 2V)(U - V)}$ (vanishing at $\mathcal{O}(V)$, leading order $\mathcal{O}(t^2 V^2 / U^3)$).
+**Residual of the constant-denominator (`U - V` / `U`) approximation at $N = 3, V \ne 0$:** Replacing $\Delta_{ij}, \Delta_{jm}$ by constant `U - V` (NN) and `U` (NNN) matches exact SW2 at $V = 0$, at half-filling ($N = 4$), and for NN-only dilute $N = 2$, but fails at $N = 3$ with $V \ne 0$. On the open $2\times 2$ plaquette at $N = 3$, exactly `112` matrix entries differ (`100` off-diagonal, `12` diagonal):
+- **Off-diagonal (leading $\mathcal{O}(V)$):** max residual is $-\dfrac{2V t^2}{(U - 2V)(U - V)} = -\dfrac{2V t^2}{U^2} + \mathcal{O}(V^2/U^3)$, evaluating to **`+0.025740t`** ($\approx 0.026t$) at $U = 8t, t' = -0.2t, V = -1.25t$ (alongside $\pm \frac{V t^2}{(U-2V)(U-V)} = \pm 0.012870t$ and mixed $\pm \frac{V tt'}{2U(U-V)}, \frac{V tt'}{U(U-V)}$).
+- **Diagonal (leading $\mathcal{O}(V^2)$):** $\mathcal{O}(V)$ cancels across $i \to j$ and $j \to i$ exchange, leaving $-\dfrac{4V^2 t^2}{U(U - 2V)(U - V)}$ and $-\dfrac{2V^2 t^2}{U(U - 2V)(U - V)}$ (max **`-0.008044t`** at $U = 8t, V = -1.25t$).
+
+Using the exact occupation-dependent denominators reduces all `112` residual entries identically to **`0`**.
 
 ### 1.2 Renormalization of $J$ by Attractive $V < 0$
 
-Because $\partial J_{\mathrm{NN}}/\partial(-V) = -4t^2/(U-V)^2 < 0$, attractive $V < 0$ *weakens* antiferromagnetic superexchange even while supplying direct NN hole–hole attraction. At $U = 8t$ (`data/results_t1.json`, 80-dps Arb; independent C++17 match to `<1e-12`):
+Because $\partial J_{\mathrm{NN}}/\partial(-V) = -4t^2/(U-V)^2 < 0$, holding $U = 8t$ fixed while turning on attractive $V < 0$ weakens bulk antiferromagnetic superexchange even while supplying direct NN hole–hole attraction. (By contrast, `arXiv:2501.10287` Methods/SM Sec. 3 adjusts $U$ simultaneously to hold $U - V = 8t$ and thus $J_{\mathrm{NN}} = 0.500000t$ fixed.) At fixed $U = 8t$ (`data/results_t1.json`, 80-dps Arb; independent C++17 match to `<1e-12`):
 
-| $V/t$ | $J_{\mathrm{eff}}/t = 4/(8-V)$ | Change vs $V=0$ | $t_{3,\mathrm{NN}}/t$ | $t'_{3,\mathrm{mix}}(t'=-0.2)/t$ |
-|---:|---:|---:|---:|---:|
-| $+0.50$ | `0.533333` | `+6.67%` | `-0.133333` | `+0.025833` |
-| $0.00$ | `0.500000` | `0.00%` | `-0.125000` | `+0.025000` |
-| $-0.50$ | `0.470588` | `-5.88%` | `-0.117647` | `+0.024265` |
-| $-1.00$ | `0.444444` | `-11.11%` | `-0.111111` | `+0.023611` |
-| $-1.25$ | `0.432432` | **`-13.51%`** | `-0.108108` | `+0.023311` |
-| $-1.50$ | `0.421053` | `-15.79%` | `-0.105263` | `+0.023026` |
+| $V/t$ | $J_{\mathrm{NN}}/t = 4/(8-V)$ | $J_{\mathrm{NN}}^{\mathrm{adj}}/t$ (1-hole) | Change vs $V=0$ | $t_3^{\mathrm{1\text{-}hole}}/t = -1/(8-2V)$ | $t_3^{\mathrm{dilute}}/t = -1/(8-V)$ | $t_3^{\prime(\mathrm{non}\text{-}\triangle)}(t'=-0.2)/t$ |
+|---:|---:|---:|---:|---:|---:|---:|
+| $+0.50$ | `0.533333` | `0.535714` | `+6.67%` | `-0.142857` | `-0.133333` | `+0.026667` |
+| $0.00$ | `0.500000` | `0.500000` | `0.00%` | `-0.125000` | `-0.125000` | `+0.025000` |
+| $-0.50$ | `0.470588` | `0.472222` | `-5.88%` | `-0.111111` | `-0.117647` | `+0.023529` |
+| $-1.00$ | `0.444444` | `0.450000` | `-11.11%` | `-0.100000` | `-0.111111` | `+0.022222` |
+| $-1.25$ | `0.432432` | `0.440476` | **`-13.51%`** | **`-0.095238`** | `-0.108108` | `+0.021622` |
+| $-1.50$ | `0.421053` | `0.431818` | `-15.79%` | `-0.090909` | `-0.105263` | `+0.021053` |
+
+(On right triangles beside a single hole, $t_3^{\prime(\triangle)} = -t'/U = +0.025000t$ independent of $V$.)
 
 ### 1.3 Exact Particle–Hole Transformation and Full-Fock Singlet Identity
 
@@ -70,7 +80,7 @@ Because $\partial J_{\mathrm{NN}}/\partial(-V) = -4t^2/(U-V)^2 < 0$, attractive 
 
 ### 1.4 Exact Five-Site Cross Singlet Symmetry Splitting
 
-On an isolated NN singlet pair centered at site `0` with four outer sites $\{+x, -x, +y, -y\}$ (correct singlet phase $|0\uparrow, a\downarrow\rangle + |a\uparrow, 0\downarrow\rangle$), SymPy evaluates exact expectation values in the extended $s^*$, $d_{x^2-y^2}$, and $p_x$ channels:
+On an isolated **dilute ($N = 2$)** NN singlet pair centered at site `0` with four outer sites $\{+x, -x, +y, -y\}$ (all outer sites empty, so $\Delta_{ij} = \Delta_{jm} = U - V$ exactly; correct singlet phase $|0\uparrow, a\downarrow\rangle + |a\uparrow, 0\downarrow\rangle$), SymPy evaluates exact expectation values in the extended $s^*$, $d_{x^2-y^2}$, and $p_x$ channels:
 
 | Term | $s^*$ | $d_{x^2-y^2}$ | $p_x$ |
 |---|---:|---:|---:|
@@ -106,15 +116,15 @@ and at $U = 8t$: $\Delta_p = -0.121124739182236200884435738854564404\,t$ (unboun
 | 20 | `-0.406647` | `-0.364511` | `+0.042136` | `-0.469806` | `-0.063159` |
 | 40 | `-0.778699` | `-0.769806` | `+0.008894` | `-0.821131` | `-0.042432` |
 
-Both downfolded models produce **false-positive binding** at $U=8t$. Between $U=12t$ and $U=20t$, the plain $t$-$J$ error flips sign, explaining why plain $t$-$J$ can *fortuitously* appear closer to Hubbard than $t$-$J$-$t_3$ at intermediate $U=8t, V=-1.25t$ (err `+0.0497t` vs `+0.1688t` at $t'=-0.2$). Asymptotically at $U = 20 \to 40$, $|\mathrm{err}(t\text{-}J\text{-}t_3)|$ falls by **`4.74x`** (approaching $\mathcal{O}(1/U^2)$) vs **`1.49x`** for plain $t$-$J$ (approaching $\mathcal{O}(1/U)$), and at $U=40$, $t$-$J$-$t_3$ is **`4.77x` more accurate**.
+Both downfolded models produce **false-positive binding** at $U=8t$. Between $U=12t$ and $U=20t$, the plain $t$-$J$ error flips sign, explaining why plain $t$-$J$ can *fortuitously* appear closer to Hubbard than exact 2nd-order SW2 ($t$-$t'$-$J$-$J'$-$V$-$t_3$ with exact occupation-dependent denominators) at intermediate $U=8t, t'=-0.2t, V=-1.25t$: exact SW2 gives $\Delta_p = +0.584597t$ (err `+0.195632t`; constant-denominator `U-V` approximation gave `+0.557807t`, err `+0.168842t`, diff `+0.026790t`), vs plain $t$-$J$ `+0.438713t` (err `+0.049749t`) and Hubbard `+0.388965t`. Asymptotically at $U = 20 \to 40$ ($V = 0$, where exact SW2 and constant-denominator coincide identically), $|\mathrm{err}(t\text{-}J\text{-}t_3)|$ falls by **`4.74x`** (approaching $\mathcal{O}(1/U^2)$) vs **`1.49x`** for plain $t$-$J$ (approaching $\mathcal{O}(1/U)$), and at $U=40$, $t$-$J$-$t_3$ is **`4.77x` more accurate**.
 
 ---
 
-## Theorem 3 — Certified Exact Diagonalization with Kato–Temple Enclosures on 2D Square Tori
+## Theorem 3 — Exact Diagonalization (with Heuristic Kato–Temple Error Estimates) on 2D Square Tori
 
 **Engine & data:** `scripts/ed_cuprate.cpp` (`g++ -std=c++17 -O2 -Wall -Wextra -Werror`), `data/results_t3_bench.json`, `data/results_t3_10.json`, `data/results_t3_16.json`, `data/results_t3_18.json`.
 
-For every symmetry-sector ground state $(\lambda_0, \psi_0)$, we compute the explicit residual norm $r_0 = \|H\psi_0 - \lambda_0\psi_0\|_2$ and Kato–Temple lower bound $\lambda_0 - r_0^2 / (\gamma_1 - \lambda_0)$ ($\gamma_1 = \lambda_1 - r_1$). Post-Gram–Schmidt irrep re-projection prevents exponential rounding leakage into lower-energy irreps (verified on $4\times 4, V=+0.5t$: `A1` residual drops from `2.96` to `3.88e-12`, `B2` from `2.92` to `8.99e-13`; see `log.md`).
+For every symmetry-sector ground state $(\lambda_0, \psi_0)$, we compute the explicit residual norm $r_0 = \|H\psi_0 - \lambda_0\psi_0\|_2$ (which rigorously guarantees $\mathrm{dist}(\lambda_0, \mathrm{spec}(H)) \le r_0$ in exact arithmetic, plus double-precision rounding error) and report the **heuristic Kato–Temple-form error estimate** `kt_width` $= r_0^2 / (\gamma_1 - \lambda_0)$ with Lanczos gap estimate $\gamma_1 = \lambda_1 - r_1$. **Caveat:** a residual bound $r_1$ alone does *not* prove $\lambda_1^{\mathrm{true}} \ge \lambda_1 - r_1$ (the Krylov subspace could skip an intermediate eigenvalue), nor does $r_0$ alone rule out an un-sampled lower eigenstate; hence `kt_width` / `kt_lower` are **estimates**, not certified eigenvalue enclosures on the large sparse sectors (whereas open $2\times 2$ in Theorem 2 is fully certified by exact minimal polynomials and dense Jacobi). Post-Gram–Schmidt irrep re-projection prevents exponential rounding leakage into lower-energy irreps (verified on $4\times 4, V=+0.5t$: `A1` residual drops from `2.96` to `3.88e-12`, `B2` from `2.92` to `8.99e-13`; see `log.md`). All `t3=1` production runs at $V \ne 0$ have been **rerun with exact occupation-dependent 2nd-order SW2 denominators** (`exact_sw2=true`; round-0 constant-`U-V` values are retained in JSON for direct comparison).
 
 ### 3.1 Classic $4\times 4$ Pure $t$-$J$ Literature Benchmark ($t'=0, V=0$)
 
@@ -130,12 +140,12 @@ All four rows match the exact $4\times 4$ Heisenberg ground-state energy $(E_0 +
 ### 3.2 Full Hubbard vs Downfolded Models on $\sqrt{10}\times\sqrt{10}$ (36 points, $\delta = 0.20$)
 
 Across all 36 points (`U=8`: $r_{\max} \le 3.30\times 10^{-10}$; `U=12`: $r_{\max} \le 9.47\times 10^{-13}$; Hellmann–Feynman sums exact to `<1e-10`), representative rows show:
-- At $U=8, t'=-0.2$: $\Delta_p^{\mathrm{Hub}}$ rises from `+0.0560t` ($V=0$) to `+0.5865t` ($V=-1.25t$, `10.5x`) and drops to `-0.1548t` ($V=+0.5t$, unbound). Both downfolded models severely overestimate binding at $U=8, V=-1.25t$ ($\Delta_p^{t\text{-}J\text{-}t_3} = +1.0602t$, $\Delta_p^{t\text{-}J} = +0.7316t$).
+- At $U=8, t'=-0.2$: $\Delta_p^{\mathrm{Hub}}$ rises from `+0.0560t` ($V=0$) to `+0.5865t` ($V=-1.25t$, `10.5x`) and drops to `-0.1548t` ($V=+0.5t$, unbound). Both downfolded models severely overestimate binding at $U=8, V=-1.25t$: exact SW2 gives $\Delta_p^{\mathrm{SW2}} = +1.0533t$ (round-0 constant-`U-V` approximation: `+1.0602t`, diff `-0.0069t`), and canonical constant-$J$ $t$-$J$-$V$ gives `+0.7316t`.
 - At $U=12, t'=-0.2$: the $\mathbf{K}=0$ two-hole ground state flips from $d$ ($C_4=-1$) to $s^*$ ($C_4=+1$), with $s - d = -0.0182t$ ($V=0$) and $-0.0305t$ ($V=-1.25t$), whereas $t'=+0.2$ preserves $s - d = +0.6542t$ ($V=-1.25t$).
 
-### 3.3 $4\times 4$ $t$-$t'$-$J$-$V$ vs $t$-$t'$-$J$-$J'$-$V$-$t_3$ (24 points, $\delta = 1/8$ & $\delta = 1/4$ Phase Separation)
+### 3.3 $4\times 4$ Canonical $t$-$t'$-$J$-$V$ vs Exact Occupation-Dependent SW2 (`t3=1`) (24 points, $\delta = 1/8$ & $\delta = 1/4$ Phase Separation)
 
-All 24 points satisfy $r_{\max} \le 1.17\times 10^{-8}$, Kato–Temple width $< 10^{-9}$, exact Hellmann–Feynman closure `<1e-9`, and exact local singlet identity `b_singlet_2 = 0.25*nn_corr_2 - s_nn_2` to `<1e-12`:
+All 24 points satisfy $r_{\max} \le 1.17\times 10^{-8}$, heuristic Kato–Temple error estimate `< 1e-9` (max `1.25e-22`), exact Hellmann–Feynman energy-decomposition closure `<1e-9`, and exact local singlet identity `b_singlet_2 = 0.25*nn_corr_2 - s_nn_2` to `<1e-12`. Rows with `t3=1` use **exact occupation-dependent 2nd-order SW2 denominators** (reducing to `U-2V` for NN–NN 3-site hops beside a single hole); rows with `t3=0` use canonical constant-$J = 4t^2/(U-V)$ $t$-$t'$-$J$-$V$ (omitting both $t_3$ and the $\mathcal{O}(t^2 V^2/U^3)$ neighbor-charge shift in $J_{ij}$ beside holes).
 
 | Model | $t'/t$ | $V/t$ | $\Delta_p/t$ | $s - d$ ($A_1 - B_1$) | $\Delta_{\mathrm{PS}}^{(4)}/t$ | $S(\pi,\pi)$ | $r_{\max}$ |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -144,35 +154,37 @@ All 24 points satisfy $r_{\max} \le 1.17\times 10^{-8}$, Kato–Temple width $< 
 | $t$-$J$-$V$ ($t_3=0$) | `-0.2` | `0.00` | `+0.36873` | `+0.50943` | `-0.20644` | `2.208` | `1.2e-10` |
 | $t$-$J$-$V$ ($t_3=0$) | `+0.2` | `-1.25` | `+0.78203` | `+1.04350` | **`+0.36263` (PS)** | `2.571` | `5.1e-12` |
 | $t$-$J$-$V$ ($t_3=0$) | `+0.2` | `-0.50` | `+0.51652` | `+1.10872` | `-0.23146` | `2.559` | `4.0e-12` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `-0.2` | `-1.25` | `+0.68926` | **`+0.03896` (-91%)** | **`+0.47748` (PS)** | `2.093` | `6.5e-12` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `-0.2` | `-0.50` | `+0.46821` | `+0.04552` | `-0.07273` | `2.100` | `9.2e-12` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `-0.2` | `0.00` | `+0.33973` | `+0.05443` | `-0.40350` | `2.116` | `6.2e-12` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `0.0` | `-1.25` | `+0.71496` | `+0.67856` | **`+0.56575` (PS)** | `2.143` | `9.7e-11` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `0.0` | `-0.50` | `+0.47670` | `+0.72583` | **`+0.00696` (PS)** | `2.152` | `9.4e-11` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `+0.2` | `-1.25` | `+0.65807` | `+0.90582` | **`-0.26582` (stable)** | `2.511` | `1.6e-12` |
-| $t$-$J$-$V$-$t_3$ ($t_3=1$) | `+0.2` | `-0.50` | `+0.41781` | `+0.98159` | `-0.90632` | `2.516` | `2.1e-12` |
+| exact SW2 ($t_3=1$) | `-0.2` | `-1.25` | `+0.69374` | **`+0.06209` (-85.3%)** | **`+0.52116` (PS)** | `2.118` | `4.9e-12` |
+| exact SW2 ($t_3=1$) | `-0.2` | `-0.50` | `+0.47660` | `+0.05652` | `-0.03973` | `2.111` | `8.0e-12` |
+| exact SW2 ($t_3=1$) | `-0.2` | `0.00` | `+0.33973` | `+0.05443` | `-0.40350` | `2.116` | `6.2e-12` |
+| exact SW2 ($t_3=1$) | `0.0` | `-1.25` | `+0.72343` | `+0.70306` | **`+0.57376` (PS)** | `2.162` | `6.3e-11` |
+| exact SW2 ($t_3=1$) | `0.0` | `-0.50` | `+0.48562` | `+0.73510` | **`+0.02235` (PS)** | `2.160` | `1.0e-10` |
+| exact SW2 ($t_3=1$) | `+0.2` | `-1.25` | `+0.66212` | `+0.92096` | **`-0.26700` (stable)** | `2.512` | `1.7e-12` |
+| exact SW2 ($t_3=1$) | `+0.2` | `-0.50` | `+0.42498` | `+0.98679` | `-0.89799` | `2.518` | `2.8e-12` |
 
-**Exact Hellmann–Feynman pairing-energy decomposition ($4\times 4$, $t_3=1$):**
+*(Comparison vs round-0 constant-`U-V` approximation at `t'=-0.2, V=-1.25`: `s-d` rises from `+0.03896` to `+0.06209` (`+59%`), `Delta_p` from `+0.68926` to `+0.69374`, and `Delta_PS4` from `+0.47748` to `+0.52116` — all qualitative conclusions remain unchanged and sharpened.)*
+
+**Exact operator energy decomposition ($4\times 4$, exact SW2 `t3=1`):**
 
 | $t'/t$ | $V/t$ | $\Delta_p$ | $\Delta_p^{(t)}$ | $\Delta_p^{(t')}$ | $\Delta_p^{(J)}$ | $\Delta_p^{(J')}$ | $\Delta_p^{(t_3)}$ | $\Delta_p^{(V)}$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `-0.2` | `0.00` | `+0.3397` | `+0.0081` | `-0.0054` | **`+0.4256`** | `+0.0050` | **`-0.0936`** | `0.0000` |
-| `-0.2` | `-1.25` | `+0.6893` | **`-0.1650`** | `-0.0354` | **`+0.5061`** | `+0.0023` | **`-0.0746`** | **`+0.4559`** |
+| `-0.2` | `-1.25` | `+0.6937` | **`-0.1763`** | `-0.0392` | **`+0.4747`** | `+0.0021` | **`-0.0306`** | **`+0.4631`** |
 | `0.0` | `0.00` | `+0.3395` | `+0.0220` | `0.0000` | **`+0.4314`** | `0.0000` | **`-0.1139`** | `0.0000` |
-| `0.0` | `-1.25` | `+0.7150` | **`-0.1666`** | `0.0000` | **`+0.5112`** | `0.0000` | **`-0.1148`** | **`+0.4851`** |
+| `0.0` | `-1.25` | `+0.7234` | **`-0.1845`** | `0.0000` | **`+0.4872`** | `0.0000` | **`-0.0739`** | **`+0.4947`** |
 | `+0.2` | `0.00` | `+0.2786` | `-0.0002` | `-0.0127` | **`+0.3811`** | `+0.0013` | **`-0.0910`** | `0.0000` |
-| `+0.2` | `-1.25` | `+0.6581` | **`-0.1712`** | `+0.0242` | **`+0.4343`** | `-0.0011` | **`-0.1084`** | **`+0.4803`** |
+| `+0.2` | `-1.25` | `+0.6621` | **`-0.1827`** | `+0.0261` | **`+0.4062`** | `-0.0009` | **`-0.0740`** | **`+0.4874`** |
 
 Three sharp microscopic conclusions follow immediately:
 1. At $V=0$, **superexchange $J$ provides `125%–137%`** of $\Delta_p$, while **3-site correlated hopping $t_3$ is consistently pair-breaking** (`-0.091t` to `-0.114t`).
-2. At $V=-1.25t$, tightening the pair increases the magnetic contribution $\Delta_p^{(J)}$ by `+0.053t` to `+0.080t` despite $J_{\mathrm{eff}}$ falling `13.5%`, while **kinetic frustration costs `-0.165t` to `-0.171t`**, reducing the direct `+0.456t` to `+0.485t` gain to a **`~2.0x`–`2.4x` boost** (substantially smaller than the `~10x` ladder boost reported in `arXiv:2501.10287`).
-3. Adding exact $t_3$ bifurcates hole-doped ($t'=-0.2$) vs electron-doped ($t'=+0.2$) behavior at $V=-1.25t$: on $4\times 4$, hole-doped $s-d$ collapses **`91%`** (`+0.4232t` $\to$ `+0.0390t`) while remaining PS-unstable ($\Delta_{\mathrm{PS}}^{(4)} = +0.4775t$), whereas electron-doped stays protected ($s-d = +0.9058t$) and flips **PS-stable** ($\Delta_{\mathrm{PS}}^{(4)} = -0.2658t$).
+2. At fixed $U=8t, V=-1.25t$, tightening the pair increases the magnetic contribution $\Delta_p^{(J)}$ by `+0.025t` to `+0.056t` despite bulk $J_{\mathrm{NN}}$ falling `13.5%`, while the enlarged $U-2V=10.5t$ denominator weakens the pair-breaking $t_3$ penalty (`-0.0936t` $\to$ `-0.0306t` at $t'=-0.2$), and **kinetic frustration costs `-0.176t` to `-0.185t`**, reducing the direct `+0.463t` to `+0.495t` gain to a **`2.04x`–`2.38x` boost** (note `arXiv:2501.10287` runs a ladder at fixed $U-V=8t$).
+3. Exact SW2 bifurcates hole-doped ($t'=-0.2$) vs electron-doped ($t'=+0.2$) behavior at $V=-1.25t$: on $4\times 4$, hole-doped $s-d$ collapses **`85.3%`** (`+0.4232t` $\to$ `+0.0621t`) while remaining PS-unstable ($\Delta_{\mathrm{PS}}^{(4)} = +0.5212t$, interpolated onset $V_{\mathrm{PS}}^{(4)} \approx -0.36t$ for `t3=0`, $-0.55t$ for exact SW2 `t3=1`), whereas electron-doped stays protected ($s-d = +0.9210t$) and flips **PS-stable** ($\Delta_{\mathrm{PS}}^{(4)} = -0.2670t$).
 
 ### 3.4 Non-Degenerate $\sqrt{18}\times\sqrt{18}$ Torus (12 points, $\delta = 1/9$, $r_{\max} \le 2.04\times 10^{-10}$)
 
-All 12 ground states lie at $\mathbf{K}=(0,0)$ with $d_{x^2-y^2}$ symmetry ($s-d > 0$). Eliminating the $4\times 4$ hypercube degeneracy exposes a stark $t'$-asymmetry with `t3=1`:
+All 12 ground states lie at $\mathbf{K}=(0,0)$ with $d_{x^2-y^2}$ symmetry ($s-d > 0$). Eliminating the $4\times 4$ hypercube degeneracy exposes a stark $t'$-asymmetry under exact SW2 (`t3=1`):
 - At $V=0$: $\Delta_p(t'=+0.2) = +0.6587t$ is **`4.96x` stronger** than $\Delta_p(t'=-0.2) = +0.1328t$ (and $s-d$ is `+0.9738t` vs `+0.4918t`).
-- At $V=-1.25t$: $\Delta_p(t'=+0.2) = +0.9404t$ is **`3.45x` stronger** than $\Delta_p(t'=-0.2) = +0.2727t$ ($s-d = +1.0082t$ vs `+0.4313t`). Unlike $4\times 4$'s `0.0390t` near-collapse, $\sqrt{18}$ retains robust $s-d = +0.4313t$ at $t'=-0.2$, demonstrating that quantitative $s-d$ collapse requires checking non-degenerate 2D geometries alongside $4\times 4$.
+- At $V=-1.25t$ (exact SW2, $r_{\max} \le 6.22\times 10^{-12}$): $\Delta_p(t'=+0.2) = +0.9425t$ is **`3.60x` stronger** than $\Delta_p(t'=-0.2) = +0.2615t$ ($s-d = +1.0092t$ vs `+0.4166t`; round-0 const-`U-V` gave `+0.9404t`/`+0.2727t` and $s-d = +1.0082t$/`+0.4313t`). Unlike $4\times 4$'s `0.0621t` near-collapse, $\sqrt{18}$ retains robust $s-d = +0.4166t$ at $t'=-0.2$, demonstrating that quantitative $s-d$ collapse requires checking non-degenerate 2D geometries alongside $4\times 4$.
 
 ---
 
@@ -199,23 +211,23 @@ Directly confirming the low-frequency pairing conclusion of Sordi et al. (`arXiv
 
 ---
 
-## Theorem 5 — Exact Spin–Charge Singlet Ceiling, Kinematic Phase-Separation Bound, and Connected $C_p(\mathbf{r})$
+## Theorem 5 — Exact Spin–Charge Singlet Identity, Gershgorin Kinetic Floor, Heuristic PS Estimate, and Connected $C_p(\mathbf{r})$
 
 **Script & data:** `scripts/prove_theorem_5.py`, `data/results_t5.json`.
 
-1. **Exact singlet-energy identity & Gram-matrix ceiling:** On any translation- and $C_4$-invariant projected $t$-$t'$-$J$-$V$ lattice with $s_b = \langle b_{ij}^\dagger b_{ij}\rangle = \frac{1}{4}\langle n_i n_j\rangle - \langle\mathbf{S}_i\cdot\mathbf{S}_j\rangle$, the static interaction energy per site is $e_{\mathrm{int}} = 2(-J s_b + V\langle n_i n_j\rangle)$, and the $2N\times 2N$ singlet Gram matrix satisfies $\lambda_{\max}(\Gamma)/(2N) \le s_b \le \langle n_i n_j\rangle \le 1 - \delta$.
-2. **Rigorous kinematic phase-separation ceiling:** Equating the bare free-hole band bottom $-(4t - 4t')$ against the 2-bond static AFM+$V$ droplet saving yields the self-consistent quadratic $2(t - t') - |V| - \frac{4t^2}{U+|V|}(\frac{1}{4} - s_{\mathrm{AFM}}) = 0$. Using Sandvik (1997) `s_AFM = -0.334718` (external reference) at $U=8t$ in 80-dps Arb (residual `< 4.4e-80`, exact C++17 match `< 1e-12`): $|V|_{\mathrm{PS}}^{\mathrm{kin}} = 2.1700t$ ($t'=-0.2$), $1.7604t$ ($t'=0$), $1.3498t$ ($t'=+0.2$). Comparing with Theorem 3 ($4\times 4$ onset $|V|_{\mathrm{PS}}^{(4)} \approx 0.37t\text{–}0.58t$ at $t'=-0.2$) quantifies the huge renormalization caused by dressed magnetic polaron bandwidth narrowing ($\sim 2J \ll 4t$).
-3. **Independent SciPy $\sqrt{8}\times\sqrt{8}$ Hubbard cross-check & connected $C_p(\mathbf{r})$:** At $U=8, t'=-0.2, V=-1.25$, SciPy matches `ed_cuprate.cpp` to `2.4e-14` (`E0=-23.479149468716834`), `4.4e-14` (`E1h`), and `8e-15` (`E2h`). Evaluating Eq. (6) of `arXiv:2611.16430` (exact Wick-subtracted $C_p(\mathbf{r}) = P_d(\mathbf{r}) - N_0(\mathbf{r})$) yields $C_p(d^2=1) = -0.0606$ ($t'=-0.2$) vs $+0.0309$ ($t'=+0.2$), virtually unchanged between $V=0$ and $V=-1.25t$ despite $\Delta_p$ jumping by $+0.69t$ to $+0.78t$ — showing on $\sqrt{8}$ that binding energy boosts from short-range $V$ need not amplify connected two-bond $d$-wave pairing correlations.
+1. **Exact singlet-energy identity, Gram-matrix bound, and Gershgorin kinetic floor:** On any translation- and $C_4$-invariant constant-$J$ projected $t$-$t'$-$J$-$V$ lattice with $s_b = \langle b_{ij}^\dagger b_{ij}\rangle = \frac{1}{4}\langle n_i n_j\rangle - \langle\mathbf{S}_i\cdot\mathbf{S}_j\rangle$, the static interaction energy per site is $e_{\mathrm{int}} = 2(-J s_b + V\langle n_i n_j\rangle)$, and the $2N\times 2N$ singlet Gram matrix satisfies $\lambda_{\max}(\Gamma)/(2N) \le s_b \le \langle n_i n_j\rangle \le 1 - \delta$. By Gershgorin's row-sum bound on $P H_{\mathrm{kin}} P$ (each of $N_h = \delta N$ holes has at most $4$ NN hops of magnitude $|t|$ and $4$ NNN hops of magnitude $|t'|$), $e_{\mathrm{kin}} \ge -\delta(4|t| + 4|t'|)$ holds unconditionally for all spin backgrounds and fillings.
+2. **Heuristic dilute-limit bare-band phase-separation estimate (NOT a rigorous bound or ceiling):** Equating two heuristic energy estimates — an isolated bare FM-background single-hole estimate $-4(t - t') + 4J(\frac{1}{4} - s_{\mathrm{AFM}}) + 4|V|$ (for $|t'/t| \le 1/2$, holding remaining-bond $\langle\mathbf{S}_i\cdot\mathbf{S}_j\rangle$ fixed at external Sandvik 1997 $s_{\mathrm{AFM}} = -0.334718$) against an interior bulk-droplet estimate $+2J(\frac{1}{4} - s_{\mathrm{AFM}}) + 2|V|$ (neglecting surface tension and finite-doping correlations) — yields the self-consistent quadratic $2(t - t') - |V| - \frac{4t^2}{U+|V|}(\frac{1}{4} - s_{\mathrm{AFM}}) = 0$. No operator inequality converts this root into a rigorous upper or lower bound on true phase separation; only the algebraic root-finding itself is certified in 80-dps Arb (residual `< 4.4e-80`, C++17 match `< 1e-12`): $|V|_{\mathrm{PS}}^{\mathrm{est}} = 2.1700t$ ($t'=-0.2$), $1.7604t$ ($t'=0$), $1.3498t$ ($t'=+0.2$). Comparing qualitatively against Theorem 3 ($4\times 4$ onset $|V|_{\mathrm{PS}}^{(4)} \approx 0.36t\text{–}0.55t$ at $t'=-0.2$) illustrates the strong suppression expected from dressed magnetic-polaron bandwidth narrowing ($\sim 2J \ll 4t$).
+3. **Independent SciPy $\sqrt{8}\times\sqrt{8}$ Hubbard cross-check & connected $C_p(\mathbf{r})$:** At $U=8, t'=-0.2, V=-1.25$, SciPy matches `ed_cuprate.cpp` to `2.4e-14` (`E0=-23.479149468716834`), `4.4e-14` (`E1h`), and `8e-15` (`E2h`). Evaluating Eq. (6) of `arXiv:2611.16430` (exact Wick-subtracted $C_p(\mathbf{r}) = P_d(\mathbf{r}) - N_0(\mathbf{r})$) yields $C_p(d^2=1) = -0.0606$ ($t'=-0.2$) vs $+0.0309$ ($t'=+0.2$), virtually unchanged between $V=0$ and $V=-1.25t$ despite $\Delta_p$ jumping by $+0.69t$ to $+0.78t$ — showing on $\sqrt{8}$ that binding energy boosts from short-range $V$ need not amplify connected two-bond $d$-wave pairing correlations. (Note: at $t'=0, V=0$, the $\sqrt{8}$ two-hole ground state is degenerate, so `C_p` depends on the selected vector in that eigenspace; $t' = \pm 0.2$ are unique and reproducible to `<1e-15`.)
 
 ---
 
 ## Dynamic Primary-Source Literature Audit
 
-**Script & data:** `scripts/audit_literature.py`, `data/audit_report.json` (`10` `checked_by_calculation`, **`2` programmatically flagged**, `16` `manual_reading_only`; zero hardcoded `verified`/`confirmed` booleans).
+**Script & data:** `scripts/audit_literature.py`, `data/audit_report.json` (`10` `checked_by_calculation`, **`1` programmatically flagged**, `16` `manual_reading_only`; zero hardcoded `verified`/`confirmed` booleans).
 
-- **Flagged `AUD-03` (`13.51%` shift):** `arXiv:2501.10287` fits $V = -1.0t$ to $-1.25t$ at $U=8t, t=380\,\mathrm{meV}$ while quoting bare $J = 4t^2/U = 190\,\mathrm{meV}$; including $V=-1.25t$ in the virtual doublon–holon denominator reduces $J_{\mathrm{eff}} = 4t^2/(U-V)$ to `164.32 meV`. Also notes minor printed sign typo `J = -4t^2/U = 190 meV` on rendered p. 4 PNG.
+- **Revised & unflagged `AUD-03` (`0.0%` shift under paper's stated protocol):** Round 0 mistakenly compared bare `J = 4t^2/U = 190 meV` against fixed-$U=8t$ $J_{\mathrm{eff}}(U=8t, V=-1.25t) = 164.32\,\mathrm{meV}$. Re-reading `arXiv:2501.10287` Methods (p. 15) and SM Sec. 3 confirms that the `J = -4t^2/U = 190 meV` sentence (p. 4) describes the **undoped** ladder ($V = 0$), and once $V$ is introduced for doped ladders, $U$ is adjusted simultaneously to keep **$U - V = 8t$** (e.g. $U = 6.75t$ at $V = -1.25t$) and hence $J = 4t^2/(U-V) = 190.0\,\mathrm{meV}$ **fixed**. Thus the `-13.51%` shift applies only to our fixed-$U=8t$ sweep, **not** as an omission in `arXiv:2501.10287`. (`MAN-05` retains note of the minor printed minus-sign typo `J = -4t^2/U` on p. 4 and `J = -4t^2/(U-V)` on p. 15.)
 - **Flagged `AUD-08` (`44.4%` scale offset):** `arXiv:2512.01124` at $U=12, t=350\,\mathrm{meV}$ has bare $J = 116.67\,\mathrm{meV}$ vs the `0.6t = 210 meV` boundary of its pair-forming window (`1.80x` ratio, confirming low-frequency pairing spans up to $\sim 1.8J\text{–}2J$).
-- Unflagged checks match exact printed values (`AUD-01/02` `190`/`134.06 meV`, `AUD-04` `4.9e-5` vs `0.05e-3`, `AUD-05` `3.94e-3t` vs `4e-3t`, `AUD-06/07` Yamada peaks `3/8`, `7/16`, `AUD-09` $4\times 4$ Heisenberg `-11.228483`, `AUD-10` open $2\times 2$ $U_c = 4.5840t$ vs `4.58t`).
+- Unflagged checks match exact printed values (`AUD-01/02` `190`/`134.06 meV`, `AUD-03` `190.0 meV` fixed $U-V=8t$, `AUD-04` `4.9e-5` vs `0.05e-3`, `AUD-05` `3.94e-3t` vs `4e-3t`, `AUD-06/07` Yamada peaks `3/8`, `7/16`, `AUD-09` $4\times 4$ Heisenberg `-11.228483`, `AUD-10` open $2\times 2$ $U_c = 4.5840t$ vs `4.58t`).
 
 ---
 

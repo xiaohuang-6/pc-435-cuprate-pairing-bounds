@@ -3,9 +3,8 @@
   "problem": "PC-435",
   "checked_by_calculation_count": 10,
   "manual_reading_only_count": 16,
-  "flagged_count": 2,
+  "flagged_count": 1,
   "flagged_ids": [
-    "AUD-03",
     "AUD-08"
   ],
   "checked_by_calculation": [
@@ -37,13 +36,13 @@
       "id": "AUD-03",
       "category": "checked_by_calculation",
       "source": "https://arxiv.org/abs/2501.10287",
-      "description": "Padma et al. 2501.10287 bare J=4t^2/U=190 meV vs V=-1.25t-renormalized J_eff=4t^2/(U-V)=164.32 meV (significant -13.5% denominator shift!)",
-      "computed": 164.32432432432432,
+      "description": "Padma et al. 2501.10287 Methods/SM Sec. 3 fixed-(U-V=8t) protocol at V=-1.25t (U adjusted to 6.75t): J=4t^2/(U-V)=190.0 meV vs quoted 190 meV (revised from round-0 misreading; -13.51% applies only to fixed-U=8t sweeps, not to 2501.10287)",
+      "computed": 190.0,
       "reported": 190.0,
-      "abs_diff": -25.675675675675677,
-      "rel_diff": 0.13513513513513514,
-      "tolerance_rel": 0.05,
-      "flagged": true
+      "abs_diff": 0.0,
+      "rel_diff": 0.0,
+      "tolerance_rel": 0.01,
+      "flagged": false
     },
     {
       "id": "AUD-04",
@@ -154,7 +153,7 @@
     {
       "id": "MAN-05",
       "source": "https://arxiv.org/abs/2501.10287",
-      "note": "Padma et al., PRX 2025 (17 Jan 2025): RIXS + DMRG on Sr14Cu24O41 ladder requiring attractive V ~ -1.0t to -1.25t (beyond-Hubbard) boosting binding energy to 0.074t. Rendered p. 4-5 PNGs visually inspected: note minor printed sign typo 'J = -4t^2/U = 190 meV' and 'J_perp = -4t_perp^2/U = 134 meV' on p. 4."
+      "note": "Padma et al., PRX 2025 (17 Jan 2025): RIXS + DMRG on Sr14Cu24O41 ladder requiring attractive V ~ -1.0t to -1.25t (beyond-Hubbard) boosting binding energy to 0.074t. Methods (p. 15) & SM Sec. 3 explicitly state V is introduced only for doped ladders using J = 4t^2/(U-V) with U adjusted to keep U-V=8t and J=190 meV fixed (revising round-0 AUD-03). Minor printed sign typo 'J = -4t^2/U = 190 meV' (p. 4) and 'J = -4t^2/(U-V)' (p. 15) remains noted."
     },
     {
       "id": "MAN-06",
